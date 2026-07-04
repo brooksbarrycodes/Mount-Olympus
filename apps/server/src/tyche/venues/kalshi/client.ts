@@ -1,5 +1,6 @@
 import { kalshiIsConfigured } from "../../../config.ts";
 import { kalshiAuthHeaders, kalshiApiPath } from "./auth.ts";
+import { getKalshiEventMetaMap } from "./events.ts";
 import { mapKalshiMarket, filterBinary } from "./mapper.ts";
 import { sandboxVenueBalance } from "../sandboxBalances.ts";
 import { mockKalshiMarkets } from "./mock.ts";
@@ -28,6 +29,9 @@ export function getLastKalshiIngestionStats(): KalshiIngestionStats {
   return lastKalshiIngestionStats;
 }
 
+const MARKETS_PAGE_LIMIT = 200;
+const MAX_MARKET_PAGES = 5;
+
 export async function fetchKalshiMarkets(): Promise<NormalizedMarket[]> {
   const liveRequired = requiresLiveBooks();
 
@@ -37,18 +41,29 @@ export async function fetchKalshiMarkets(): Promise<NormalizedMarket[]> {
   }
 
   try {
-    const path = "/markets?limit=50&status=open";
-    const url = kalshiApiPath(path);
-    const res = await fetch(url, { headers: kalshiAuthHeaders("GET", path) });
-    if (!res.ok) {
-      console.warn(`Kalshi markets fetch failed (${res.status})`);
-      if (liveRequired) return [];
-      return mockKalshiMarkets();
+    const eventMeta = await getKalshiEventMetaMap();
+    const rawMarkets: unknown[] = [];
+    let cursor: string | undefined;
+
+    for (let page = 0; page < MAX_MARKET_PAGES; page++) {
+      const qs = new URLSearchParams({ limit: String(MARKETS_PAGE_LIMIT), status: "open" });
+      if (cursor) qs.set("cursor", cursor);
+      const path = `/markets?${qs.toString()}`;
+      const url = kalshiApiPath(path);
+      const res = await fetch(url, { headers: kalshiAuthHeaders("GET", path) });
+      if (!res.ok) {
+        console.warn(`Kalshi markets fetch failed (${res.status})`);
+        break;
+      }
+      const data = (await res.json()) as { markets?: unknown[]; cursor?: string };
+      rawMarkets.push(...(data.markets ?? []));
+      cursor = data.cursor;
+      if (!cursor) break;
     }
-    const data = (await res.json()) as { markets?: unknown[] };
-    const rawCount = data.markets?.length ?? 0;
-    const mapped = (data.markets ?? [])
-      .map((m) => mapKalshiMarket(m as Parameters<typeof mapKalshiMarket>[0]))
+
+    const rawCount = rawMarkets.length;
+    const mapped = rawMarkets
+      .map((m) => mapKalshiMarket(m as Parameters<typeof mapKalshiMarket>[0], eventMeta))
       .filter((m): m is NormalizedMarket => m != null);
     const filtered = filterBinary(mapped);
     lastKalshiIngestionStats = { rawCount, mappedCount: filtered.length };

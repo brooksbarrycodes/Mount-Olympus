@@ -500,7 +500,9 @@ All Tyche settings from `apps/server/src/config.ts` and `apps/server/.env.exampl
 |----------|---------|-------------|
 | `TYCHE_AUTO_SCAN` | `false` | Enable background venue scanning |
 | `TYCHE_MODE` | `observe` | `observe` \| `paper` \| `sandbox` \| `live` (**live blocked**) |
-| `TYCHE_STRATEGY` | `static_only` | `static_only` \| `live_only` \| `combined` |
+| `TYCHE_STRATEGY` | `combined` when venue keys present, else `static_only` | `static_only` \| `live_only` \| `combined` |
+| `TYCHE_MAX_EXECUTIONS_PER_SCAN` | `3` | Max profitable bundles attempted per scan |
+| `TYCHE_LIVE_MIN_WORST_CASE_ROI` | same as `TYCHE_MIN_WORST_CASE_ROI` | Optional tighter ROI gate for live-tagged opps only |
 | `TYCHE_AUTO_EXECUTION` | `true` | Auto-exec when risk passes (no per-trade approval) |
 | `TYCHE_MAX_TRADE_USD` | `5` | Max notional per bundle — start tiny; scale per Anthony guidance |
 | `TYCHE_MAX_DAILY_NOTIONAL_USD` | `50` | Daily notional cap |
@@ -517,7 +519,7 @@ All Tyche settings from `apps/server/src/config.ts` and `apps/server/.env.exampl
 TYCHE_MODE=sandbox
 TYCHE_AUTO_SCAN=true
 TYCHE_AUTO_EXECUTION=true
-TYCHE_STRATEGY=static_only
+TYCHE_STRATEGY=combined
 TYCHE_MAX_TRADE_USD=5
 TYCHE_MAX_DAILY_NOTIONAL_USD=50
 PROPHETX_ENABLED=true

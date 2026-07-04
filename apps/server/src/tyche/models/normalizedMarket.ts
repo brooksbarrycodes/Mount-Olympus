@@ -1,5 +1,6 @@
 export type VenueId = "kalshi" | "prophetx";
 export type BookDataSource = "live" | "mock" | "error";
+export type MarketKind = "moneyline" | "total" | "spread" | "prop" | "other";
 
 export interface OrderBookLevel {
   price: number;
@@ -27,6 +28,11 @@ export interface NormalizedMarket {
   sport: string;
   league: string;
   marketType: "binary";
+  marketKind: MarketKind;
+  /** Spread/total line when applicable (e.g. 45.5, -3.5). */
+  line?: number;
+  /** Normalized proposition label for matching (e.g. "total 45.5"). */
+  outcomeLabel?: string;
   yesAsk: number;
   yesBid: number;
   noAsk: number;

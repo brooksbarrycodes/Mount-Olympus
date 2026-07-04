@@ -100,7 +100,11 @@ export function TycheTradingFloor({ onClose }: Props) {
             onScan={() => act(() => agentApi.tycheScan())}
           />
           <div className="tyche-desk-main">
-            <TycheOpportunityBlotter opportunities={status?.opportunities ?? []} venueHealth={status?.venueHealth} />
+            <TycheOpportunityBlotter
+              opportunities={status?.opportunities ?? []}
+              venueHealth={status?.venueHealth}
+              strategy={status?.strategy}
+            />
             <TycheBundlePanel trades={trades} />
             <TycheActivityFeed />
           </div>

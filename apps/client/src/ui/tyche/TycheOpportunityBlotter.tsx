@@ -4,9 +4,10 @@ import { americanOdds, fmtCents, fmtDepth, fmtPct, fmtUsd, venueLabel } from "./
 interface Props {
   opportunities: TycheOpportunity[];
   venueHealth?: TycheStatus["venueHealth"];
+  strategy?: string;
 }
 
-export function TycheOpportunityBlotter({ opportunities, venueHealth }: Props) {
+export function TycheOpportunityBlotter({ opportunities, venueHealth, strategy }: Props) {
   const kSrc = venueHealth?.kalshi?.dataSource ?? venueHealth?.kalshi?.mode ?? "—";
   const pSrc = venueHealth?.prophetx?.dataSource ?? venueHealth?.prophetx?.status ?? "—";
 
@@ -30,6 +31,8 @@ export function TycheOpportunityBlotter({ opportunities, venueHealth }: Props) {
               <th className="num">Net $</th>
               <th className="num">Size</th>
               <th className="num">ROI</th>
+              <th>Strategy</th>
+              <th>Tag</th>
               <th>Match</th>
               <th>Exec</th>
             </tr>
@@ -76,6 +79,12 @@ export function TycheOpportunityBlotter({ opportunities, venueHealth }: Props) {
                 <td className="num">{fmtUsd(o.netEdge)}</td>
                 <td className="num">{o.maxSize?.toLocaleString("en-US") ?? "—"}</td>
                 <td className="num">{fmtPct(o.worstCaseRoi)}</td>
+                <td className="tyche-desk-muted">{strategy ?? "—"}</td>
+                <td>
+                  <span className={`tyche-desk-badge tyche-desk-badge--${o.strategyTag === "live" ? "warn" : "muted"}`}>
+                    {o.strategyTag ?? "—"}
+                  </span>
+                </td>
                 <td>
                   <span className={`tyche-desk-badge tyche-desk-badge--${matchTone(o.matchConfidence)}`}>
                     {o.matchConfidence?.replace("_", " ") ?? "—"}
@@ -86,7 +95,7 @@ export function TycheOpportunityBlotter({ opportunities, venueHealth }: Props) {
             ))}
             {opportunities.length === 0 && (
               <tr>
-                <td colSpan={11} className="tyche-desk-empty">
+                <td colSpan={13} className="tyche-desk-empty">
                   No opportunities — scanner running…
                 </td>
               </tr>

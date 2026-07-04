@@ -1,5 +1,6 @@
 import type { NormalizedMarket } from "../models/normalizedMarket.ts";
 import type { MatchConfidence, MatchedPair } from "../models/marketMatch.ts";
+import { linesMatch, marketKindsAlign, resolutionTextsMatch } from "./resolutionChecker.ts";
 
 const START_TOLERANCE_MS = 15 * 60 * 1000;
 
@@ -40,12 +41,28 @@ export function eventsMatch(a: NormalizedMarket, b: NormalizedMarket): { ok: boo
 
 export function scoreMatch(a: NormalizedMarket, b: NormalizedMarket): MatchConfidence {
   if (a.marketType !== "binary" || b.marketType !== "binary") return "NOT_MATCH";
+  if (!marketKindsAlign(a, b)) return "NOT_MATCH";
   const { ok } = eventsMatch(a, b);
   if (!ok) return "NOT_MATCH";
-  const resA = a.resolutionText.toLowerCase().replace(/\s+/g, " ").trim();
-  const resB = b.resolutionText.toLowerCase().replace(/\s+/g, " ").trim();
-  if (resA === resB || resA.includes(resB) || resB.includes(resA)) return "EXACT_MATCH";
-  return "PROBABLE_MATCH";
+
+  if (a.marketKind === "total" || a.marketKind === "spread") {
+    if (!linesMatch(a, b)) return "NOT_MATCH";
+    return "EXACT_MATCH";
+  }
+
+  if (a.marketKind === "prop") {
+    return resolutionTextsMatch(a, b) ? "EXACT_MATCH" : "NOT_MATCH";
+  }
+
+  if (a.marketKind === "moneyline") {
+    const resA = a.resolutionText.toLowerCase().replace(/\s+/g, " ").trim();
+    const resB = b.resolutionText.toLowerCase().replace(/\s+/g, " ").trim();
+    if (resA === resB || resA.includes(resB) || resB.includes(resA)) return "EXACT_MATCH";
+    return "PROBABLE_MATCH";
+  }
+
+  if (resolutionTextsMatch(a, b)) return "EXACT_MATCH";
+  return "NOT_MATCH";
 }
 
 export function buildPair(

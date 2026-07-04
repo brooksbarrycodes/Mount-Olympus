@@ -172,11 +172,17 @@ export async function runScan(): Promise<void> {
   const kFetched = kalshiMarkets[0]?.fetchedAt ?? status.lastScanAt;
   const pFetched = pxMarkets[0]?.fetchedAt ?? status.lastScanAt;
 
-  for (const opp of opps.filter((o) => o.shouldExecute).slice(0, 1)) {
+  for (const opp of opps.filter((o) => o.shouldExecute).slice(0, config.tyche.maxExecutionsPerScan)) {
     const oppId = insertOpportunity(opp);
     const risk = evaluateRisk(opp, balances, runtimeMode, kFetched, pFetched, oppId);
     if (risk.allowed && runtimeMode !== "observe") {
       await executeOpportunity(opp, runtimeMode);
+    } else if (!risk.allowed && opp.shouldExecute) {
+      insertSystemEvent("risk_blocked", {
+        opportunityId: oppId,
+        eventName: opp.eventName,
+        reasons: risk.reasons,
+      });
     }
   }
 

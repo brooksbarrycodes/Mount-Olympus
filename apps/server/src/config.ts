@@ -89,7 +89,8 @@ export const config = {
     })(),
     strategy: ((): TycheStrategy => {
       const s = env("TYCHE_STRATEGY");
-      if (s === "live_only" || s === "combined") return s;
+      if (s === "live_only" || s === "combined" || s === "static_only") return s;
+      if (tycheVenueKeysReady) return "combined";
       return "static_only";
     })(),
     autoExecution: env("TYCHE_AUTO_EXECUTION") !== "false",
@@ -97,6 +98,10 @@ export const config = {
     maxDailyNotionalUsd: envNum("TYCHE_MAX_DAILY_NOTIONAL_USD", 50),
     minWorstCaseProfitUsd: envNum("TYCHE_MIN_WORST_CASE_PROFIT_USD", 0.25),
     minWorstCaseRoi: envNum("TYCHE_MIN_WORST_CASE_ROI", 0.01),
+    liveMinWorstCaseRoi: env("TYCHE_LIVE_MIN_WORST_CASE_ROI")
+      ? envNum("TYCHE_LIVE_MIN_WORST_CASE_ROI", 0.01)
+      : envNum("TYCHE_MIN_WORST_CASE_ROI", 0.01),
+    maxExecutionsPerScan: envNum("TYCHE_MAX_EXECUTIONS_PER_SCAN", 3),
     maxSlippage: envNum("TYCHE_MAX_SLIPPAGE", 0.005),
     maxOrderbookAgeMs: envNum("TYCHE_MAX_ORDERBOOK_AGE_MS", 1000),
     maxLegDelayMs: envNum("TYCHE_MAX_LEG_DELAY_MS", 500),

@@ -1,4 +1,4 @@
-import type { NormalizedMarket } from "../../models/normalizedMarket.ts";
+import type { MarketKind, NormalizedMarket } from "../../models/normalizedMarket.ts";
 
 interface PxSelection {
   name?: string;
@@ -27,10 +27,14 @@ interface PxSportEvent {
   scheduled?: string;
   tournament_id?: number;
   tournament_name?: string;
+  status?: string;
+  live?: boolean;
+  in_play?: boolean;
+  is_live?: boolean;
 }
 
-const MONEYLINE_TYPES = new Set(["moneyline", "sup_moneyline", "match_winner", "ml"]);
 const OPEN_STATUSES = new Set(["active", "open", "listed", ""]);
+const LIVE_EVENT_STATUSES = new Set(["live", "in_play", "inplay", "started", "running"]);
 
 /** ProphetX price is American odds; convert to implied probability. */
 export function americanToProb(odds: number): number {
@@ -39,23 +43,74 @@ export function americanToProb(odds: number): number {
   return 100 / (odds + 100);
 }
 
-function isMoneylineType(type: string | undefined): boolean {
-  if (!type) return false;
-  return MONEYLINE_TYPES.has(type.toLowerCase());
-}
-
 function isOpenStatus(status: string | undefined): boolean {
   if (!status) return true;
   return OPEN_STATUSES.has(status.toLowerCase());
 }
 
-/** Only map full-game moneyline — skip inning/half variants. */
-function isFullGameMoneyline(market: PxMarket): boolean {
-  if (!isMoneylineType(market.type)) return false;
-  const label = (market.name ?? "").toLowerCase();
-  if (label === "moneyline") return true;
-  if (label.includes("inning") || label.includes("1st") || label.includes("5")) return false;
-  return label.includes("moneyline") && !label.includes("inning");
+/** Skip inning/quarter/half variants, parlays, and non-binary books. */
+function isUnsafeBinaryVariant(market: PxMarket, flatCount: number): boolean {
+  if (flatCount !== 2) return true;
+  const label = `${market.name ?? ""} ${market.type ?? ""}`.toLowerCase();
+  if (/inning|quarter|half|1st|2nd|3rd|4th|5th|period|parlay|combo|alt\s*line/.test(label)) {
+    return true;
+  }
+  return false;
+}
+
+export function inferProphetxMarketKind(market: PxMarket): {
+  marketKind: MarketKind;
+  line?: number;
+  outcomeLabel?: string;
+  resolutionText: string;
+} {
+  const type = (market.type ?? "").toLowerCase();
+  const name = (market.name ?? "").toLowerCase();
+  const text = `${type} ${name}`.trim();
+
+  const totalMatch = text.match(/(?:total|over_under|ou|o\/u)[^\d]*(\d+\.?\d*)/) ?? name.match(/(\d+\.?\d*)/);
+  if (type.includes("total") || type.includes("over") || name.includes("total") || name.includes("o/u")) {
+    const line = totalMatch ? Number.parseFloat(totalMatch[1]) : undefined;
+    if (line != null && Number.isFinite(line)) {
+      const label = `total ${line}`;
+      return { marketKind: "total", line, outcomeLabel: label, resolutionText: label };
+    }
+    return { marketKind: "total", resolutionText: name || type || "total" };
+  }
+
+  const spreadMatch = text.match(/(?:spread|handicap)[^\d-]*(-?\d+\.?\d*)/) ?? name.match(/(-?\d+\.?\d*)/);
+  if (type.includes("spread") || type.includes("handicap") || name.includes("spread")) {
+    const line = spreadMatch ? Number.parseFloat(spreadMatch[1]) : undefined;
+    if (line != null && Number.isFinite(line)) {
+      const label = `spread ${line}`;
+      return { marketKind: "spread", line, outcomeLabel: label, resolutionText: label };
+    }
+    return { marketKind: "spread", resolutionText: name || type || "spread" };
+  }
+
+  if (
+    type.includes("moneyline") ||
+    type.includes("match_winner") ||
+    type.includes("ml") ||
+    name.includes("moneyline") ||
+    name === "moneyline"
+  ) {
+    return { marketKind: "moneyline", resolutionText: name || type || "moneyline" };
+  }
+
+  if (type.includes("prop") || type.includes("player") || type.includes("team_total")) {
+    return { marketKind: "prop", resolutionText: name || type || "prop" };
+  }
+
+  return { marketKind: "other", resolutionText: name || type || "binary" };
+}
+
+export function isProphetxEventLive(event: PxSportEvent): boolean {
+  if (event.live === true || event.in_play === true || event.is_live === true) return true;
+  const status = (event.status ?? "").toLowerCase();
+  if (LIVE_EVENT_STATUSES.has(status)) return true;
+  if (event.scheduled) return new Date(event.scheduled).getTime() <= Date.now();
+  return false;
 }
 
 /** Take the primary (best) price level per side from v2 order-book selections. */
@@ -74,17 +129,13 @@ function selectionOdds(sel: PxSelection): number {
   return sel.adjusted_price ?? sel.price ?? sel.odds ?? 0;
 }
 
-export function mapProphetxMoneyline(
+function buildNormalizedMarket(
   market: PxMarket,
   event: PxSportEvent,
   sport: string,
+  flat: PxSelection[],
+  kindInfo: ReturnType<typeof inferProphetxMarketKind>,
 ): NormalizedMarket | null {
-  if (!isFullGameMoneyline(market)) return null;
-  if (!isOpenStatus(market.status)) return null;
-
-  const flat = flattenPxSelections(market.selections);
-  if (flat.length < 2) return null;
-
   const [yesSel, noSel] = flat;
   const yesOdds = selectionOdds(yesSel);
   const noOdds = selectionOdds(noSel);
@@ -94,8 +145,14 @@ export function mapProphetxMoneyline(
 
   const marketId = String(market.id ?? yesSel.line_id ?? yesSel.strike_id ?? event.event_id);
   const eventName = event.name ?? market.name ?? marketId;
-  const depth = Math.min(yesSel.stake ?? yesSel.quantity ?? 0, noSel.stake ?? noSel.quantity ?? 0, market.total_quantity ?? 0);
+  const depth = Math.min(
+    yesSel.stake ?? yesSel.quantity ?? 0,
+    noSel.stake ?? noSel.quantity ?? 0,
+    market.total_quantity ?? 0,
+  );
   const strikeId = noSel.line_id ?? noSel.strike_id ?? yesSel.line_id ?? yesSel.strike_id;
+  const resolutionText =
+    kindInfo.marketKind === "moneyline" ? eventName : kindInfo.resolutionText;
 
   return {
     venue: "prophetx",
@@ -106,6 +163,9 @@ export function mapProphetxMoneyline(
     sport,
     league: (event.tournament_name ?? sport).toUpperCase(),
     marketType: "binary",
+    marketKind: kindInfo.marketKind,
+    line: kindInfo.line,
+    outcomeLabel: kindInfo.outcomeLabel,
     venueMeta: {
       strikeId,
       yesAmericanOdds: yesOdds,
@@ -118,11 +178,37 @@ export function mapProphetxMoneyline(
     yesAskDepth: depth > 0 ? depth : 0,
     noAskDepth: depth > 0 ? depth : 0,
     startTime: event.scheduled ?? new Date().toISOString(),
-    isLive: event.scheduled ? new Date(event.scheduled).getTime() <= Date.now() : false,
-    resolutionText: eventName,
-    overtimeIncluded: /overtime|ot/i.test(eventName),
+    isLive: isProphetxEventLive(event),
+    resolutionText,
+    overtimeIncluded: /overtime|ot/i.test(`${eventName} ${market.name ?? ""}`),
     fetchedAt: new Date().toISOString(),
   };
+}
+
+/** Map any open binary market with exactly two flattened selections. */
+export function mapProphetxBinaryMarket(
+  market: PxMarket,
+  event: PxSportEvent,
+  sport: string,
+): NormalizedMarket | null {
+  if (!isOpenStatus(market.status)) return null;
+
+  const flat = flattenPxSelections(market.selections);
+  if (isUnsafeBinaryVariant(market, flat.length)) return null;
+
+  const kindInfo = inferProphetxMarketKind(market);
+  return buildNormalizedMarket(market, event, sport, flat, kindInfo);
+}
+
+/** Moneyline is a subset of generic binary mapping (kept for tests and explicit call sites). */
+export function mapProphetxMoneyline(
+  market: PxMarket,
+  event: PxSportEvent,
+  sport: string,
+): NormalizedMarket | null {
+  const mapped = mapProphetxBinaryMarket(market, event, sport);
+  if (!mapped || mapped.marketKind !== "moneyline") return null;
+  return mapped;
 }
 
 export function inferSportFromTournament(name: string): string {

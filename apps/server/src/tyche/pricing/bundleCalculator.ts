@@ -55,6 +55,10 @@ export function passesStrategyFilter(tag: "live" | "static"): boolean {
   return tag === "static";
 }
 
+function minRoiForTag(tag: "live" | "static"): number {
+  return tag === "live" ? config.tyche.liveMinWorstCaseRoi : config.tyche.minWorstCaseRoi;
+}
+
 export function calculateOpportunity(input: BundleInput): Opportunity {
   const { pair, kalshi, px, balanceKalshi, balancePx } = input;
   const yesAsk = kalshi.yesAsk;
@@ -85,7 +89,7 @@ export function calculateOpportunity(input: BundleInput): Opportunity {
   if (!passesStrategyFilter(tag)) rejectionReasons.push(`strategy filter: ${config.tyche.strategy}`);
   if (maxSize <= 0) rejectionReasons.push("insufficient size/capital");
   if (netEdge < config.tyche.minWorstCaseProfitUsd) rejectionReasons.push("below min profit");
-  if (worstCaseRoi < config.tyche.minWorstCaseRoi) rejectionReasons.push("below min ROI");
+  if (worstCaseRoi < minRoiForTag(tag)) rejectionReasons.push("below min ROI");
   if (!feesKnown(["kalshi", "prophetx"])) rejectionReasons.push("fees unknown");
 
   const prio = priorityScore(netEdge, kalshi.startTime, kalshi.isLive);

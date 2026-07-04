@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bundleCost, computeMaxSize } from "./pricing/bundleCalculator.ts";
+import { bundleCost, computeMaxSize, passesStrategyFilter } from "./pricing/bundleCalculator.ts";
+import { config } from "../config.ts";
 import { scoreMatch, normalizeEventKey } from "./matching/rules.ts";
 import type { NormalizedMarket } from "./models/normalizedMarket.ts";
 import { handleLegRisk } from "./execution/legRiskManager.ts";
 import { dualBalanceGate } from "./pricing/capitalManager.ts";
-import { mapKalshiMarket } from "./venues/kalshi/mapper.ts";
-import { flattenPxSelections, mapProphetxMoneyline } from "./venues/prophetx/mapper.ts";
+import { inferKalshiMarketKind, mapKalshiMarket } from "./venues/kalshi/mapper.ts";
+import {
+  flattenPxSelections,
+  inferProphetxMarketKind,
+  mapProphetxBinaryMarket,
+  mapProphetxMoneyline,
+} from "./venues/prophetx/mapper.ts";
 
 describe("bundleCalculator", () => {
   it("computes 49+49=98 bundle with 2c gross edge", () => {
@@ -30,6 +36,7 @@ describe("matching", () => {
     sport: "baseball",
     league: "MLB",
     marketType: "binary",
+    marketKind: "moneyline",
     yesAsk: 0.5,
     yesBid: 0.49,
     noAsk: 0.5,
@@ -60,8 +67,64 @@ describe("matching", () => {
     assert.equal(scoreMatch(k, p), "NOT_MATCH");
   });
 
+  it("EXACT_MATCH for matched total line", () => {
+    const start = new Date(Date.now() + 3600000).toISOString();
+    const k = base({
+      marketKind: "total",
+      line: 45.5,
+      outcomeLabel: "total 45.5",
+      resolutionText: "total 45.5",
+      eventName: "Chiefs vs Bills",
+    });
+    const p = base({
+      venue: "prophetx",
+      marketId: "B",
+      marketKind: "total",
+      line: 45.5,
+      outcomeLabel: "total 45.5",
+      resolutionText: "total 45.5",
+      eventName: "Chiefs vs Bills",
+      startTime: start,
+    });
+    assert.equal(scoreMatch(k, p), "EXACT_MATCH");
+  });
+
+  it("NOT_MATCH on total line mismatch", () => {
+    const k = base({
+      marketKind: "total",
+      line: 45.5,
+      resolutionText: "total 45.5",
+      eventName: "Chiefs vs Bills",
+    });
+    const p = base({
+      venue: "prophetx",
+      marketId: "B",
+      marketKind: "total",
+      line: 47.5,
+      resolutionText: "total 47.5",
+      eventName: "Chiefs vs Bills",
+    });
+    assert.equal(scoreMatch(k, p), "NOT_MATCH");
+  });
+
+  it("NOT_MATCH when market kinds differ", () => {
+    const k = base({ marketKind: "moneyline" });
+    const p = base({ venue: "prophetx", marketId: "B", marketKind: "total", line: 45.5 });
+    assert.equal(scoreMatch(k, p), "NOT_MATCH");
+  });
+
   it("normalizes event keys", () => {
     assert.ok(normalizeEventKey("NY Mets to win vs Phillies").includes("mets"));
+  });
+});
+
+describe("strategy filter", () => {
+  it("combined allows live-tagged opps when strategy is combined", () => {
+    const prev = config.tyche.strategy;
+    (config.tyche as { strategy: typeof prev }).strategy = "combined";
+    assert.equal(passesStrategyFilter("live"), true);
+    assert.equal(passesStrategyFilter("static"), true);
+    (config.tyche as { strategy: typeof prev }).strategy = prev;
   });
 });
 
@@ -107,6 +170,13 @@ describe("kalshiMapper", () => {
     assert.equal(m!.yesAsk, 0.49);
     assert.equal(m!.noAsk, 0.51);
     assert.equal(m!.marketId, "TEST-TICKER");
+    assert.equal(m!.marketKind, "moneyline");
+  });
+
+  it("parses O/U titles", () => {
+    const info = inferKalshiMarketKind("Over 45.5 points scored");
+    assert.equal(info.marketKind, "total");
+    assert.equal(info.line, 45.5);
   });
 
   it("falls back to legacy cent fields", () => {
@@ -122,6 +192,27 @@ describe("kalshiMapper", () => {
 
   it("rejects zero asks", () => {
     assert.equal(mapKalshiMarket({ ticker: "X", yes_ask_dollars: "0.0000", no_ask_dollars: "0.5100" }), null);
+  });
+
+  it("uses event metadata for isLive", () => {
+    const start = new Date(Date.now() - 60_000).toISOString();
+    const close = new Date(Date.now() + 3_600_000).toISOString();
+    const m = mapKalshiMarket(
+      {
+        ticker: "LIVE-1",
+        event_ticker: "EVT",
+        title: "Team A wins",
+        yes_ask_dollars: "0.50",
+        no_ask_dollars: "0.50",
+        open_time: start,
+        close_time: close,
+        status: "open",
+      },
+      new Map([["EVT", { startTime: start, isLive: true }]]),
+    );
+    assert.ok(m);
+    assert.equal(m!.isLive, true);
+    assert.equal(m!.startTime, start);
   });
 });
 
@@ -151,7 +242,51 @@ describe("prophetxMapper", () => {
     );
     assert.ok(m);
     assert.equal(m!.marketId, "PX-42");
+    assert.equal(m!.marketKind, "moneyline");
     assert.ok(m!.yesAsk > 0 && m!.noAsk > 0);
+  });
+
+  it("maps total markets via generic binary mapper", () => {
+    const kind = inferProphetxMarketKind({ type: "total", name: "Total 45.5" });
+    assert.equal(kind.marketKind, "total");
+    assert.equal(kind.line, 45.5);
+
+    const m = mapProphetxBinaryMarket(
+      {
+        id: 77,
+        type: "total",
+        name: "Total 45.5",
+        status: "active",
+        selections: [
+          [{ odds: -110, line_id: "over" }],
+          [{ odds: -110, line_id: "under" }],
+        ],
+      },
+      { event_id: 100, name: "Chiefs vs Bills", tournament_name: "NFL", status: "live" },
+      "football",
+    );
+    assert.ok(m);
+    assert.equal(m!.marketKind, "total");
+    assert.equal(m!.line, 45.5);
+    assert.equal(m!.isLive, true);
+  });
+
+  it("skips inning variants", () => {
+    const m = mapProphetxBinaryMarket(
+      {
+        id: 1,
+        type: "moneyline",
+        name: "1st Inning Moneyline",
+        status: "active",
+        selections: [
+          [{ odds: -110 }],
+          [{ odds: 100 }],
+        ],
+      },
+      { event_id: 1, name: "A vs B" },
+      "baseball",
+    );
+    assert.equal(m, null);
   });
 });
 

@@ -83,7 +83,10 @@ export async function startSandboxSession(): Promise<{ ok: boolean; error?: stri
   const sessionMode = preflight.sessionMode;
   const startedAt = new Date().toISOString();
   const endsAt = new Date(Date.now() + config.tyche.sessionMaxDurationMs).toISOString();
-  const strategy = getRuntimeStrategy();
+  let strategy = getRuntimeStrategy();
+  if (strategy === "static_only" && sessionMode === "sandbox") {
+    strategy = "combined";
+  }
 
   const sessionId = createSessionRow({
     status: "running",
