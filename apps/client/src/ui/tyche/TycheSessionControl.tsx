@@ -21,6 +21,7 @@ export function TycheSessionControl({ session, busy, onRefresh }: Props) {
   const [preflight, setPreflight] = useState<TychePreflight | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmStop, setConfirmStop] = useState(false);
+  const [liveRemainingMs, setLiveRemainingMs] = useState<number | null>(null);
 
   const loadPreflight = useCallback(async () => {
     try {
@@ -37,6 +38,27 @@ export function TycheSessionControl({ session, busy, onRefresh }: Props) {
     const t = setInterval(() => void loadPreflight(), 30_000);
     return () => clearInterval(t);
   }, [loadPreflight]);
+
+  /** Tick countdown every second from session end time (don't wait for 12s status poll). */
+  useEffect(() => {
+    if (!session?.active) {
+      setLiveRemainingMs(null);
+      return;
+    }
+
+    const endsAt = session.session?.endsAt;
+    const tick = () => {
+      if (endsAt) {
+        setLiveRemainingMs(Math.max(0, new Date(endsAt).getTime() - Date.now()));
+      } else {
+        setLiveRemainingMs(session.remainingMs ?? null);
+      }
+    };
+
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [session?.active, session?.session?.endsAt, session?.remainingMs]);
 
   const active = session?.active ?? false;
   const ready = preflight?.ready ?? false;
@@ -76,7 +98,7 @@ export function TycheSessionControl({ session, busy, onRefresh }: Props) {
         </span>
         {active && (
           <span className="tyche-desk-session-countdown">
-            {fmtCountdown(session?.remainingMs)} remaining
+            {fmtCountdown(liveRemainingMs ?? session?.remainingMs)} remaining
           </span>
         )}
       </div>
