@@ -279,6 +279,35 @@ export interface TreasurySummary {
   monthNet: number;
   allTimeProfit: number;
   negative: boolean;
+  personalCost: number;
+  grandBalance: number;
+}
+
+export interface VendorTotal {
+  vendor: string;
+  costUsd: number;
+}
+
+export interface OwnerReport {
+  ownerId: string;
+  kind: "god" | "hq" | "personal";
+  costUsd: number;
+  earningsUsd: number;
+  vendors: VendorTotal[];
+}
+
+export interface TreasuryReport {
+  range: "month" | "all";
+  month: string | null;
+  owners: OwnerReport[];
+  totals: {
+    businessCost: number;
+    businessEarnings: number;
+    businessNet: number;
+    personalCost: number;
+    grandCost: number;
+    grandNet: number;
+  };
 }
 
 export interface TreasuryEntry {
@@ -411,6 +440,13 @@ export const agentApi = {
   },
 
   treasurySummary: () => get<TreasurySummary>("/treasury/summary"),
+  treasuryReport: (opts?: { range?: "month" | "all"; month?: string }) => {
+    const q = new URLSearchParams();
+    if (opts?.range) q.set("range", opts.range);
+    if (opts?.month) q.set("month", opts.month);
+    const qs = q.toString();
+    return get<TreasuryReport>(`/treasury/report${qs ? `?${qs}` : ""}`);
+  },
   treasuryEntries: (opts?: { since?: string; god?: string }) => {
     const q = new URLSearchParams();
     if (opts?.since) q.set("since", opts.since);

@@ -1,35 +1,35 @@
 import { OppPortrait } from "../OppPortrait";
-import { opps } from "@/game/world/agentStates";
-
-const GOD_NAMES: Record<string, string> = Object.fromEntries(
-  opps.map((o) => [o.id, o.name]),
-);
-GOD_NAMES.archon = "Brooks (personal)";
+import { ownerMeta } from "../treasuryRoster";
 
 interface Props {
   godId: string;
   size?: number;
 }
 
-/** Small god head for treasury rows; crown for archon/personal spend. */
+/** Small identity chip for treasury rows: pixel portrait for gods, accent badge for HQ/Personal. */
 export function GodHeadIcon({ godId, size = 28 }: Props) {
-  const name = GOD_NAMES[godId] ?? godId;
+  const meta = ownerMeta(godId);
 
-  if (godId === "archon") {
+  if (!meta.hasPortrait) {
     return (
-      <span className="god-head god-head--archon" title={name} aria-label={name}>
-        ♛
+      <span
+        className="god-head god-badge"
+        style={{ background: meta.accent, width: size, height: size }}
+        title={meta.name}
+        aria-label={meta.name}
+      >
+        {meta.name.slice(0, 1)}
       </span>
     );
   }
 
   return (
-    <span className="god-head" title={name} aria-label={name}>
+    <span className="god-head" title={meta.name} aria-label={meta.name}>
       <OppPortrait oppId={godId} size={size} />
     </span>
   );
 }
 
 export function godDisplayName(godId: string): string {
-  return GOD_NAMES[godId] ?? godId;
+  return ownerMeta(godId).name;
 }

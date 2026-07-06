@@ -8,7 +8,8 @@ import {
   formatUsd,
   formatPct,
 } from "@/game/world/businessStats";
-import { agentApi, type TreasurySummary, type TreasuryEntry, type Mission, type DocumentRecord } from "@/net/agentApi";
+import { agentApi, type TreasurySummary, type TreasuryReport, type Mission, type DocumentRecord } from "@/net/agentApi";
+import { ownerMeta } from "./treasuryRoster";
 import { LinearBoard } from "./linear/LinearBoard";
 import { MissionsOverlay } from "./MissionsOverlay";
 import { DocumentWorkspace } from "./DocumentWorkspace";
@@ -73,7 +74,7 @@ export function CommandDashboard({ onClose }: Props) {
   const [rows, setRows] = useState<BizRow[]>(mockRows);
   const [t, setT] = useState<TotalsRow>(() => totals());
   const [treasury, setTreasury] = useState<TreasurySummary | null>(null);
-  const [treasuryEntries, setTreasuryEntries] = useState<TreasuryEntry[]>([]);
+  const [treasuryRep, setTreasuryRep] = useState<TreasuryReport | null>(null);
   const [missions, setMissions] = useState<Mission[]>([]);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [missionsOpen, setMissionsOpen] = useState(false);
@@ -84,7 +85,7 @@ export function CommandDashboard({ onClose }: Props) {
     Promise.all([
       agentApi.ledger(),
       agentApi.treasurySummary(),
-      agentApi.treasuryEntries(),
+      agentApi.treasuryReport({ range: "month" }),
       agentApi.missions(),
       agentApi.documents(),
     ])
@@ -106,7 +107,7 @@ export function CommandDashboard({ onClose }: Props) {
         );
         setT(data.totals);
         setTreasury(ts);
-        setTreasuryEntries(te.entries);
+        setTreasuryRep(te);
         setMissions(ms.missions.filter((m) => !m.completedAt));
         setDocuments(docs.documents);
       })
@@ -338,27 +339,29 @@ export function CommandDashboard({ onClose }: Props) {
                 )}
               </section>
               <section className="dash-card">
-                <h3 className="dash-card-title">Recent entries</h3>
-                {treasuryEntries.length === 0 ? (
-                  <p className="dash-empty">No treasury entries yet.</p>
+                <h3 className="dash-card-title">Costs by owner · this month</h3>
+                {!treasuryRep || treasuryRep.owners.every((o) => o.costUsd === 0 && o.earningsUsd === 0) ? (
+                  <p className="dash-empty">No costs recorded this month.</p>
                 ) : (
                   <ul className="dash-feed">
-                    {treasuryEntries.slice(0, 20).map((e) => (
-                      <li key={e.id} className="dash-feed-row">
-                        <div className="dash-feed-main">
-                          <div className="dash-feed-item">{e.label}</div>
-                          <div className="dash-feed-sub">
-                            {e.category} · {e.attributedGodId} · {e.source}
+                    {treasuryRep.owners
+                      .filter((o) => o.costUsd > 0 || o.earningsUsd > 0)
+                      .sort((a, b) => b.costUsd - a.costUsd)
+                      .map((o) => (
+                        <li key={o.ownerId} className="dash-feed-row">
+                          <div className="dash-feed-main">
+                            <div className="dash-feed-item">{ownerMeta(o.ownerId).name}</div>
+                            <div className="dash-feed-sub">
+                              {o.kind === "personal" ? "personal" : o.kind === "hq" ? "operations" : "god"}
+                              {o.vendors.length > 0 ? ` · ${o.vendors.length} vendor${o.vendors.length > 1 ? "s" : ""}` : ""}
+                            </div>
                           </div>
-                        </div>
-                        <div className={`dash-feed-total ${e.kind === "credit" ? "pos" : "neg"}`}>
-                          {e.kind === "credit" ? "+" : "-"}
-                          {formatUsd(e.amountUsd)}
-                        </div>
-                      </li>
-                    ))}
+                          <div className="dash-feed-total neg">-{formatUsd(o.costUsd)}</div>
+                        </li>
+                      ))}
                   </ul>
                 )}
+                <p className="dash-card-foot">Open the treasury (coin, top-left) for the full report.</p>
               </section>
             </div>
           )}

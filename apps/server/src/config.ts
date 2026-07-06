@@ -69,8 +69,9 @@ export const config = {
   },
 
   treasury: {
-    cursorSubscriptionUsd: envNum("CURSOR_SUBSCRIPTION_USD", 20),
     elevenlabsSubscriptionUsd: envNum("ELEVENLABS_SUBSCRIPTION_USD", 5),
+    hetznerSubscriptionUsd: envNum("HETZNER_SUBSCRIPTION_USD", 21.09),
+    lovableSubscriptionUsd: envNum("LOVABLE_SUBSCRIPTION_USD", 26.59),
     drachmaUsdRatio: envNum("TREASURY_DRACHMA_USD_RATIO", 1),
   },
 

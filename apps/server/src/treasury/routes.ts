@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { db } from "../core/db.ts";
-import { treasurySummary, listEntries, recordCost, recordCredit } from "./ledger.ts";
+import { treasurySummary, treasuryReport, listEntries, recordCost, recordCredit } from "./ledger.ts";
 import { addRecurring, listRecurring, accrueRecurring } from "./recurring.ts";
 import { initTreasurySchema } from "./schema.ts";
 import { seedTreasuryRecurring } from "./seed.ts";
@@ -8,6 +8,14 @@ import type { TreasuryCategory } from "./ledger.ts";
 
 export function registerTreasuryRoutes(app: FastifyInstance): void {
   app.get("/treasury/summary", async () => treasurySummary());
+
+  app.get<{ Querystring: { range?: string; month?: string } }>(
+    "/treasury/report",
+    async (req) => {
+      const range = req.query.range === "all" ? "all" : "month";
+      return treasuryReport(range, req.query.month);
+    },
+  );
 
   app.get<{ Querystring: { since?: string; god?: string; limit?: string } }>(
     "/treasury/entries",

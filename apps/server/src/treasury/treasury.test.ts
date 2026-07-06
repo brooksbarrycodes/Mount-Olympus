@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it, before, after } from "node:test";
 import { db } from "../core/db.ts";
 import { initTreasurySchema } from "./schema.ts";
-import { recordCost, recordCredit, treasurySummary, listEntries } from "./ledger.ts";
+import { recordCost, recordCredit, treasurySummary, treasuryReport, listEntries } from "./ledger.ts";
 import { addRecurring, accrueRecurring } from "./recurring.ts";
 import { parseDueFromDays, parseDueFromHours } from "../missions/store.ts";
 
@@ -10,12 +10,18 @@ const TEST_REF = "test-treasury-run";
 
 before(() => {
   initTreasurySchema();
-  db.prepare(`DELETE FROM treasury_entries WHERE reference LIKE ?`).run(`${TEST_REF}%`);
+  db.prepare(`DELETE FROM treasury_entries WHERE reference LIKE ? OR label LIKE ?`).run(
+    `${TEST_REF}%`,
+    `${TEST_REF}%`,
+  );
   db.prepare(`DELETE FROM treasury_recurring WHERE label LIKE ?`).run(`${TEST_REF}%`);
 });
 
 after(() => {
-  db.prepare(`DELETE FROM treasury_entries WHERE reference LIKE ?`).run(`${TEST_REF}%`);
+  db.prepare(`DELETE FROM treasury_entries WHERE reference LIKE ? OR label LIKE ?`).run(
+    `${TEST_REF}%`,
+    `${TEST_REF}%`,
+  );
   db.prepare(`DELETE FROM treasury_recurring WHERE label LIKE ?`).run(`${TEST_REF}%`);
 });
 
@@ -62,6 +68,66 @@ describe("treasury ledger", () => {
     assert.equal(typeof s.weekNet, "number");
     assert.equal(typeof s.monthNet, "number");
     assert.equal(typeof s.negative, "boolean");
+  });
+
+  it("aggregates report by owner/vendor and splits personal from business", () => {
+    // Two same-vendor costs must roll into ONE running line, not two rows.
+    recordCost({
+      label: `${TEST_REF} Widget`,
+      amountUsd: 1,
+      category: "api",
+      attributedGodId: "zeus",
+      source: "auto",
+      reference: `${TEST_REF}:agg-a`,
+    });
+    recordCost({
+      label: `${TEST_REF} Widget`,
+      amountUsd: 0.5,
+      category: "api",
+      attributedGodId: "zeus",
+      source: "auto",
+      reference: `${TEST_REF}:agg-b`,
+    });
+    recordCost({
+      label: `${TEST_REF} Audible`,
+      amountUsd: 9.56,
+      category: "subscription",
+      attributedGodId: "personal",
+      source: "recurring",
+      reference: `${TEST_REF}:agg-p`,
+    });
+
+    const rep = treasuryReport("all");
+    const zeus = rep.owners.find((o) => o.ownerId === "zeus");
+    const widget = zeus?.vendors.find((v) => v.vendor === `${TEST_REF} Widget`);
+    assert.ok(widget, "vendor line exists");
+    assert.equal(widget!.costUsd, 1.5, "two entries roll into one running total");
+
+    // All gods render even at $0.
+    assert.ok(rep.owners.some((o) => o.ownerId === "poseidon"));
+
+    // Personal is its own bucket and stays out of business totals.
+    const personal = rep.owners.find((o) => o.ownerId === "personal");
+    assert.equal(personal?.kind, "personal");
+    assert.ok(personal!.costUsd >= 9.56);
+    assert.ok(rep.totals.grandCost > rep.totals.businessCost);
+  });
+
+  it("a newly added subscription accrues into the current month under its owner", () => {
+    addRecurring({
+      label: `${TEST_REF} Netflix`,
+      amountUsd: 12.34,
+      category: "subscription",
+      attributedGodId: "personal",
+    });
+    const n = accrueRecurring(); // due at start of current month -> records now
+    assert.ok(n >= 1);
+    const rep = treasuryReport("month");
+    const personal = rep.owners.find((o) => o.ownerId === "personal");
+    const line = personal?.vendors.find((v) => v.vendor === `${TEST_REF} Netflix`);
+    assert.ok(line, "subscription shows as a vendor line this month");
+    assert.equal(line!.costUsd, 12.34);
+    assert.ok(rep.totals.personalCost >= 12.34);
   });
 });
 

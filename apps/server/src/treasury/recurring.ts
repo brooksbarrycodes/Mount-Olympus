@@ -13,25 +13,36 @@ export interface RecurringCost {
   active: boolean;
 }
 
+export type RecurringCadence = "monthly" | "yearly";
+
+function advance(d: Date, cadence: RecurringCadence): void {
+  if (cadence === "yearly") d.setFullYear(d.getFullYear() + 1);
+  else d.setMonth(d.getMonth() + 1);
+}
+
 export function addRecurring(opts: {
   label: string;
   amountUsd: number;
   category?: TreasuryCategory;
   attributedGodId?: string;
+  cadence?: RecurringCadence;
 }): number {
+  const cadence = opts.cadence ?? "monthly";
+  // Due at the start of the current month so the first charge accrues right away
+  // (on the next accrueRecurring pass); accrueRecurring then advances by cadence.
   const next = new Date();
-  next.setMonth(next.getMonth() + 1);
   next.setDate(1);
   next.setHours(0, 0, 0, 0);
   const r = db
     .prepare(
       `INSERT INTO treasury_recurring
         (label, amount_usd, cadence, category, attributed_god_id, next_accrue_at, active, created_at)
-       VALUES (?, ?, 'monthly', ?, ?, ?, 1, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
     )
     .run(
       opts.label,
       opts.amountUsd,
+      cadence,
       opts.category ?? "subscription",
       opts.attributedGodId ?? "archon",
       next.toISOString(),
@@ -73,7 +84,7 @@ export function accrueRecurring(): number {
       reference: `recurring:${row.id}`,
     });
     const next = new Date(String(row.next_accrue_at));
-    next.setMonth(next.getMonth() + 1);
+    advance(next, (String(row.cadence) === "yearly" ? "yearly" : "monthly"));
     db.prepare(`UPDATE treasury_recurring SET next_accrue_at = ? WHERE id = ?`).run(
       next.toISOString(),
       row.id,

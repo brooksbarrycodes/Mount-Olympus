@@ -1,4 +1,5 @@
 import { db, nowIso } from "../core/db.ts";
+import { OWNERS, isBusinessOwner, type OwnerKind } from "./owners.ts";
 
 export type TreasuryKind = "cost" | "credit";
 export type TreasuryCategory = "api" | "subscription" | "infra" | "trading" | "other";
@@ -24,6 +25,10 @@ export interface TreasurySummary {
   monthNet: number;
   allTimeProfit: number;
   negative: boolean;
+  /** All-time personal-bucket costs, excluded from the business figures above. */
+  personalCost: number;
+  /** Business balance minus personal costs — the "everything" number for the UI toggle. */
+  grandBalance: number;
 }
 
 function startOfWeekIso(): string {
@@ -42,44 +47,55 @@ function startOfMonthIso(): string {
   return d.toISOString();
 }
 
+/** Net (credits − costs) since a timestamp, business owners only (excludes Personal). */
 function netSince(since: string): number {
   const rows = db
     .prepare(
-      `SELECT kind, amount_usd FROM treasury_entries WHERE created_at >= ?`,
+      `SELECT kind, attributed_god_id, amount_usd FROM treasury_entries WHERE created_at >= ?`,
     )
-    .all(since) as Array<{ kind: string; amount_usd: number }>;
+    .all(since) as Array<{ kind: string; attributed_god_id: string; amount_usd: number }>;
   let net = 0;
   for (const r of rows) {
+    if (!isBusinessOwner(r.attributed_god_id)) continue;
     if (r.kind === "credit") net += r.amount_usd;
     else net -= r.amount_usd;
   }
   return net;
 }
 
-function totals(): { costs: number; credits: number } {
+function totalsSplit(): { bizCosts: number; bizCredits: number; personalCosts: number } {
   const rows = db
-    .prepare(`SELECT kind, COALESCE(SUM(amount_usd), 0) AS s FROM treasury_entries GROUP BY kind`)
-    .all() as Array<{ kind: string; s: number }>;
-  let costs = 0;
-  let credits = 0;
+    .prepare(`SELECT kind, attributed_god_id, amount_usd FROM treasury_entries`)
+    .all() as Array<{ kind: string; attributed_god_id: string; amount_usd: number }>;
+  let bizCosts = 0;
+  let bizCredits = 0;
+  let personalCosts = 0;
   for (const r of rows) {
-    if (r.kind === "credit") credits = r.s;
-    else costs = r.s;
+    const biz = isBusinessOwner(r.attributed_god_id);
+    if (r.kind === "credit") {
+      if (biz) bizCredits += r.amount_usd;
+    } else if (biz) {
+      bizCosts += r.amount_usd;
+    } else {
+      personalCosts += r.amount_usd;
+    }
   }
-  return { costs, credits };
+  return { bizCosts, bizCredits, personalCosts };
 }
 
 export function treasurySummary(): TreasurySummary {
-  const { costs, credits } = totals();
-  const balance = credits - costs;
+  const { bizCosts, bizCredits, personalCosts } = totalsSplit();
+  const balance = bizCredits - bizCosts;
   return {
     balance,
-    totalCosts: costs,
-    totalCredits: credits,
+    totalCosts: bizCosts,
+    totalCredits: bizCredits,
     weekNet: netSince(startOfWeekIso()),
     monthNet: netSince(startOfMonthIso()),
     allTimeProfit: balance,
     negative: balance < 0,
+    personalCost: personalCosts,
+    grandBalance: balance - personalCosts,
   };
 }
 
@@ -167,5 +183,134 @@ function rowToEntry(row: Record<string, unknown>): TreasuryEntry {
     source: row.source as TreasurySource,
     reference: row.reference == null ? null : String(row.reference),
     createdAt: String(row.created_at),
+  };
+}
+
+// --- Aggregated report (owner → vendor rollup) -----------------------------
+
+export type ReportRange = "month" | "all";
+
+export interface VendorTotal {
+  vendor: string;
+  costUsd: number;
+}
+
+export interface OwnerReport {
+  ownerId: string;
+  kind: OwnerKind;
+  costUsd: number;
+  earningsUsd: number;
+  vendors: VendorTotal[];
+}
+
+export interface TreasuryReport {
+  range: ReportRange;
+  month: string | null;
+  owners: OwnerReport[];
+  totals: {
+    businessCost: number;
+    businessEarnings: number;
+    businessNet: number;
+    personalCost: number;
+    grandCost: number;
+    grandNet: number;
+  };
+}
+
+/** Collapse an entry to a vendor label so per-call costs roll into one running line. */
+function vendorOf(e: TreasuryEntry): string {
+  const ref = e.reference ?? "";
+  if (ref.startsWith("llm:")) return "Claude (Anthropic)";
+  if (ref.startsWith("tts:")) return "ElevenLabs";
+  if (e.category === "trading" || ref.startsWith("trade-")) return "Tyche trading";
+  return e.label; // subscriptions / manual costs group by their own label
+}
+
+function monthWindow(month?: string): { since: string; until: string; label: string } {
+  const now = new Date();
+  let y = now.getFullYear();
+  let m = now.getMonth();
+  if (month && /^\d{4}-\d{2}$/.test(month)) {
+    y = Number(month.slice(0, 4));
+    m = Number(month.slice(5, 7)) - 1;
+  }
+  const since = new Date(y, m, 1);
+  since.setHours(0, 0, 0, 0);
+  const until = new Date(y, m + 1, 1);
+  until.setHours(0, 0, 0, 0);
+  const label = `${y}-${String(m + 1).padStart(2, "0")}`;
+  return { since: since.toISOString(), until: until.toISOString(), label };
+}
+
+const OWNER_IDS = new Set(OWNERS.map((o) => o.id));
+
+export function treasuryReport(range: ReportRange, month?: string): TreasuryReport {
+  let rows: Array<Record<string, unknown>>;
+  let monthLabel: string | null = null;
+  if (range === "month") {
+    const w = monthWindow(month);
+    monthLabel = w.label;
+    rows = db
+      .prepare(
+        `SELECT * FROM treasury_entries WHERE created_at >= ? AND created_at < ? ORDER BY created_at`,
+      )
+      .all(w.since, w.until) as Array<Record<string, unknown>>;
+  } else {
+    rows = db.prepare(`SELECT * FROM treasury_entries ORDER BY created_at`).all() as Array<
+      Record<string, unknown>
+    >;
+  }
+
+  const acc = new Map<string, { cost: number; earn: number; vendors: Map<string, number> }>();
+  for (const o of OWNERS) acc.set(o.id, { cost: 0, earn: 0, vendors: new Map() });
+
+  for (const raw of rows) {
+    const e = rowToEntry(raw);
+    // Unknown attributions fold into HQ so nothing silently disappears.
+    const oid = OWNER_IDS.has(e.attributedGodId) ? e.attributedGodId : "archon";
+    const a = acc.get(oid)!;
+    if (e.kind === "credit") {
+      a.earn += e.amountUsd;
+    } else {
+      a.cost += e.amountUsd;
+      const v = vendorOf(e);
+      a.vendors.set(v, (a.vendors.get(v) ?? 0) + e.amountUsd);
+    }
+  }
+
+  const owners: OwnerReport[] = OWNERS.map((o) => {
+    const a = acc.get(o.id)!;
+    const vendors = [...a.vendors.entries()]
+      .map(([vendor, costUsd]) => ({ vendor, costUsd }))
+      .sort((x, y) => y.costUsd - x.costUsd);
+    return { ownerId: o.id, kind: o.kind, costUsd: a.cost, earningsUsd: a.earn, vendors };
+  });
+
+  let businessCost = 0;
+  let businessEarnings = 0;
+  let personalCost = 0;
+  let personalEarnings = 0;
+  for (const o of owners) {
+    if (o.kind === "personal") {
+      personalCost += o.costUsd;
+      personalEarnings += o.earningsUsd;
+    } else {
+      businessCost += o.costUsd;
+      businessEarnings += o.earningsUsd;
+    }
+  }
+  const grandCost = businessCost + personalCost;
+  return {
+    range,
+    month: monthLabel,
+    owners,
+    totals: {
+      businessCost,
+      businessEarnings,
+      businessNet: businessEarnings - businessCost,
+      personalCost,
+      grandCost,
+      grandNet: businessEarnings + personalEarnings - grandCost,
+    },
   };
 }
