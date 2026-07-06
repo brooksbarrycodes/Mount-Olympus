@@ -97,9 +97,19 @@ assume the seed path is the cause.
 - Personal group carries a "off the business books" note and always renders. Its rows'
   Net = negative cost.
 
-### Spacing
-Panel gets consistent inner padding; the ledger uses column gutters and row padding so
-content never bunches against the panel edges. This is the primary visual fix.
+### Spacing (first-class requirement)
+The overlay must feel open and smooth, not squished. Today content runs right to the panel
+border. Required:
+- Generous, consistent inner padding on the panel so **no** text, number, or row edge
+  touches the panel border — a clear margin all the way around.
+- Comfortable vertical rhythm between the summary band, group labels, and rows (rows should
+  breathe, not stack tightly).
+- Column gutters between Owner / Earn / Cost / Net so numbers aren't jammed together or
+  against the right edge.
+- Reasonable, not excessive — enough air to read cleanly, without wasting the panel.
+
+This is a primary acceptance criterion: a reviewer glancing at the result should immediately
+see the "bunched at the edges" problem is gone.
 
 ## Controls
 - **Keep:** month nav (`◂ ▸`), Month / All-time segment, Include personal switch, Close.
