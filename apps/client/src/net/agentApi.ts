@@ -9,7 +9,7 @@
 
 const BASE =
   (import.meta.env.VITE_AGENT_API as string | undefined)?.replace(/\/$/, "") ??
-  (import.meta.env.PROD ? "/api" : "http://localhost:8787");
+  "http://localhost:8787";
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {

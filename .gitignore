@@ -51,3 +51,6 @@ __pycache__/
 apps/server/.env
 apps/server/secrets/
 *.pem
+
+# TypeScript incremental build cache
+*.tsbuildinfo

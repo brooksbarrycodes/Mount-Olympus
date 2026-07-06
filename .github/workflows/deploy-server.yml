@@ -1,0 +1,27 @@
+name: Deploy server to Hetzner
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/server/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-server.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH deploy
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.HETZNER_HOST }}
+          username: ${{ secrets.HETZNER_USER }}
+          key: ${{ secrets.HETZNER_SSH_KEY }}
+          script: |
+            cd ~/Mount-Olympus
+            git pull --ff-only
+            npm install
+            pm2 restart olympus
