@@ -1440,7 +1440,10 @@
 .treasury-stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-soft); }
 
 /* Ledger: header + rows share one grid */
-.treasury-ledger { display: flex; flex-direction: column; }
+/* flex:1 + min-height:0 lets the ledger take the panel's remaining height and
+   scroll internally, so the summary band/controls stay pinned and long owner
+   lists (HQ, Personal) are reachable instead of clipped by the panel. */
+.treasury-ledger { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
 .treasury-ledger-head,
 .treasury-owner-row {
   display: grid; grid-template-columns: 1fr 96px 96px 96px 22px;

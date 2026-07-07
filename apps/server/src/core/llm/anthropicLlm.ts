@@ -34,6 +34,31 @@ const PRICING: Record<LlmTier, { in: number; out: number }> = {
   deep: { in: 5, out: 25 },
 };
 
+/** Anthropic usage shape (cache fields are optional/nullable when caching is off). */
+export interface AnthropicUsage {
+  input_tokens: number;
+  output_tokens: number;
+  cache_creation_input_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
+}
+
+/**
+ * USD cost for one call. Cache-aware: prompt-cache writes bill 1.25x the input
+ * rate, cache reads bill 0.1x. Both fields are 0 when caching is off, so this
+ * matches the plain input+output formula for today's un-cached Zeus calls.
+ */
+export function llmCostUsd(tier: LlmTier, usage: AnthropicUsage): number {
+  const p = PRICING[tier];
+  const cacheCreate = usage.cache_creation_input_tokens ?? 0;
+  const cacheRead = usage.cache_read_input_tokens ?? 0;
+  return (
+    (usage.input_tokens / 1e6) * p.in +
+    (cacheCreate / 1e6) * p.in * 1.25 +
+    (cacheRead / 1e6) * p.in * 0.1 +
+    (usage.output_tokens / 1e6) * p.out
+  );
+}
+
 function modelFor(tier: LlmTier): string {
   if (tier === "fast") return config.models.fast;
   if (tier === "deep") return config.models.deep;
@@ -112,10 +137,9 @@ export class AnthropicLlm implements Llm {
       }
     }
 
-    const price = PRICING[tier];
     const inTok = resp.usage.input_tokens;
     const outTok = resp.usage.output_tokens;
-    const costUsd = (inTok / 1e6) * price.in + (outTok / 1e6) * price.out;
+    const costUsd = llmCostUsd(tier, resp.usage);
     addLlmSpend(costUsd);
     const agentName = (opts.meta as { agent?: string } | undefined)?.agent ?? "zeus";
     recordCost({

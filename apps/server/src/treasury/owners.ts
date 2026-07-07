@@ -15,17 +15,17 @@ export interface Owner {
   kind: OwnerKind;
 }
 
-/** Ordered: gods first (world order), then HQ, then Personal. */
+/**
+ * Ordered: gods first (world order), then HQ, then Personal.
+ * Only gods we've actually built into the server/game are listed. Add the rest
+ * (athena, hermes, hephaestus, poseidon, demeter, …) one at a time as they ship —
+ * any stray attribution to an unlisted god folds into HQ via ownerKind's fallback.
+ */
 export const OWNERS: Owner[] = [
   { id: "zeus", displayName: "Zeus", kind: "god" },
   { id: "oracle", displayName: "The Oracle", kind: "god" },
   { id: "apollo", displayName: "Apollo", kind: "god" },
   { id: "tyche", displayName: "Tyche", kind: "god" },
-  { id: "athena", displayName: "Athena", kind: "god" },
-  { id: "hermes", displayName: "Hermes", kind: "god" },
-  { id: "hephaestus", displayName: "Hephaestus", kind: "god" },
-  { id: "poseidon", displayName: "Poseidon", kind: "god" },
-  { id: "demeter", displayName: "Demeter", kind: "god" },
   { id: "archon", displayName: "HQ / Operations", kind: "hq" },
   { id: "personal", displayName: "Personal", kind: "personal" },
 ];

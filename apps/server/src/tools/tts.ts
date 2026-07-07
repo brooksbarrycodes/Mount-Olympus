@@ -1,5 +1,4 @@
 import { config, ttsIsLive } from "../config.ts";
-import { recordCost } from "../treasury/ledger.ts";
 
 const MAX_SPEECH_CHARS = 8000;
 
@@ -27,10 +26,6 @@ export function prepareTextForSpeech(text: string): string {
 function voiceIdFor(oppId: string): string {
   if (oppId === "oracle") return config.elevenlabs.oracleVoiceId;
   return config.elevenlabs.zeusVoiceId;
-}
-
-function estimateTtsCostUsd(charCount: number): number {
-  return (charCount / 1000) * 0.3;
 }
 
 /** Convert text to mp3 bytes via ElevenLabs for any Opp voice. */
@@ -81,21 +76,10 @@ export async function speakOpp(oppId: string, text: string): Promise<Buffer> {
     throw new Error(detail);
   }
 
+  // No per-use cost is booked here: ElevenLabs is a flat plan billed yearly and
+  // recorded once under HQ ("ElevenLabs (charged yearly)"). Generated characters
+  // are included in that plan's quota, so metering per call would double-count.
   const arrayBuffer = await res.arrayBuffer();
-  const godId = oppId === "oracle" ? "oracle" : "zeus";
-  try {
-    recordCost({
-      label: `ElevenLabs TTS (${oppId})`,
-      amountUsd: estimateTtsCostUsd(prepared.length),
-      category: "api",
-      attributedGodId: godId,
-      source: "auto",
-      reference: `tts:${oppId}`,
-    });
-  } catch (err) {
-    console.warn("[tts] treasury record failed:", err);
-  }
-
   return Buffer.from(arrayBuffer);
 }
 
