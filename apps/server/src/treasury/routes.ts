@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { db } from "../core/db.ts";
 import { treasurySummary, treasuryReport, listEntries, recordCost, recordCredit } from "./ledger.ts";
-import { addRecurring, listRecurring, accrueRecurring } from "./recurring.ts";
+import { addRecurring, listRecurring, accrueRecurring, backfillCurrentMonth } from "./recurring.ts";
 import { initTreasurySchema } from "./schema.ts";
 import { seedTreasuryRecurring } from "./seed.ts";
 import type { TreasuryCategory } from "./ledger.ts";
@@ -97,4 +97,5 @@ export function initTreasury(): void {
   db.prepare(`UPDATE businesses SET base_revenue = 0, base_expenses = 0, base_orders = 0`).run();
   seedTreasuryRecurring();
   accrueRecurring();
+  backfillCurrentMonth();
 }

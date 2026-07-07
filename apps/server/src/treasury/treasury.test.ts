@@ -3,7 +3,7 @@ import { describe, it, before, after } from "node:test";
 import { db } from "../core/db.ts";
 import { initTreasurySchema } from "./schema.ts";
 import { recordCost, recordCredit, treasurySummary, treasuryReport, listEntries } from "./ledger.ts";
-import { addRecurring, accrueRecurring } from "./recurring.ts";
+import { addRecurring, accrueRecurring, backfillCurrentMonth } from "./recurring.ts";
 import { parseDueFromDays, parseDueFromHours } from "../missions/store.ts";
 
 const TEST_REF = "test-treasury-run";
@@ -152,6 +152,44 @@ describe("treasury ledger", () => {
     const src = tyche?.earnSources.find((s) => s.source === `${TEST_REF} Arb profit`);
     assert.ok(src, "earnings source line exists");
     assert.equal(src!.earningsUsd, 52, "two credits roll into one running earnings total");
+  });
+
+  it("backfills the current month when the recurring cursor advanced past it without an entry", () => {
+    // Simulate the broken state: a subscription whose cursor already advanced to
+    // next month, but whose current-month entry is missing (e.g. treasury_entries
+    // was reset while treasury_recurring persisted).
+    const id = addRecurring({
+      label: `${TEST_REF} Ghost`,
+      amountUsd: 7.77,
+      category: "subscription",
+      attributedGodId: "personal",
+    });
+    const nextMonth = new Date();
+    nextMonth.setDate(1);
+    nextMonth.setHours(0, 0, 0, 0);
+    nextMonth.setMonth(nextMonth.getMonth() + 1);
+    db.prepare(`UPDATE treasury_recurring SET next_accrue_at = ? WHERE id = ?`).run(
+      nextMonth.toISOString(),
+      id,
+    );
+
+    // Precondition: nothing for it this month.
+    const before = treasuryReport("month")
+      .owners.find((o) => o.ownerId === "personal")
+      ?.vendors.find((v) => v.vendor === `${TEST_REF} Ghost`);
+    assert.equal(before, undefined, "no current-month entry before backfill");
+
+    const n = backfillCurrentMonth();
+    assert.ok(n >= 1, "backfill records at least the ghost subscription");
+
+    const line = treasuryReport("month")
+      .owners.find((o) => o.ownerId === "personal")
+      ?.vendors.find((v) => v.vendor === `${TEST_REF} Ghost`);
+    assert.ok(line, "backfilled subscription now shows this month");
+    assert.equal(line!.costUsd, 7.77);
+
+    // Idempotent: a second pass must not double-charge anything.
+    assert.equal(backfillCurrentMonth(), 0, "idempotent — no double charge on re-run");
   });
 });
 

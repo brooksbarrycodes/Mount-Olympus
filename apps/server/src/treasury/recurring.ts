@@ -20,6 +20,11 @@ function advance(d: Date, cadence: RecurringCadence): void {
   else d.setMonth(d.getMonth() + 1);
 }
 
+function retreat(d: Date, cadence: RecurringCadence): void {
+  if (cadence === "yearly") d.setFullYear(d.getFullYear() - 1);
+  else d.setMonth(d.getMonth() - 1);
+}
+
 export function addRecurring(opts: {
   label: string;
   amountUsd: number;
@@ -65,6 +70,55 @@ export function listRecurring(): RecurringCost[] {
     nextAccrueAt: String(r.next_accrue_at),
     active: Boolean(r.active),
   }));
+}
+
+/**
+ * Ensure every active recurring cost has an entry for the current month.
+ *
+ * Time-based accrual advances `next_accrue_at` forward and assumes entries are
+ * never deleted. If `treasury_entries` is ever reset while `treasury_recurring`
+ * persists (a dev DB reset), the current month silently shows nothing. This
+ * backfills that gap idempotently: for each active row whose most recent
+ * scheduled charge lands in the current month, it records the charge only if no
+ * entry for that row already exists this month — so it can never double-charge,
+ * and it coexists with accrueRecurring at month boundaries.
+ */
+export function backfillCurrentMonth(): number {
+  const monthStart = new Date();
+  monthStart.setDate(1);
+  monthStart.setHours(0, 0, 0, 0);
+  const monthEnd = new Date(monthStart);
+  monthEnd.setMonth(monthEnd.getMonth() + 1);
+  const startIso = monthStart.toISOString();
+
+  const rows = db
+    .prepare(`SELECT * FROM treasury_recurring WHERE active = 1`)
+    .all() as Array<Record<string, unknown>>;
+  let count = 0;
+  for (const row of rows) {
+    const cadence: RecurringCadence = String(row.cadence) === "yearly" ? "yearly" : "monthly";
+    // Most recent scheduled charge = the cursor rolled back one cadence period.
+    const lastCharge = new Date(String(row.next_accrue_at));
+    retreat(lastCharge, cadence);
+    if (lastCharge < monthStart || lastCharge >= monthEnd) continue; // not due this month
+
+    const reference = `recurring:${row.id}`;
+    const existing = db
+      .prepare(`SELECT 1 FROM treasury_entries WHERE reference = ? AND created_at >= ? LIMIT 1`)
+      .get(reference, startIso);
+    if (existing) continue;
+
+    recordCost({
+      label: String(row.label),
+      amountUsd: Number(row.amount_usd),
+      category: row.category as TreasuryCategory,
+      attributedGodId: String(row.attributed_god_id),
+      source: "recurring",
+      reference,
+    });
+    count++;
+  }
+  return count;
 }
 
 /** Accrue any recurring costs whose next_accrue_at has passed. */
