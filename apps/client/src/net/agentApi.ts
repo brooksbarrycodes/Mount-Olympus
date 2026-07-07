@@ -288,12 +288,18 @@ export interface VendorTotal {
   costUsd: number;
 }
 
+export interface EarnSource {
+  source: string;
+  earningsUsd: number;
+}
+
 export interface OwnerReport {
   ownerId: string;
   kind: "god" | "hq" | "personal";
   costUsd: number;
   earningsUsd: number;
   vendors: VendorTotal[];
+  earnSources: EarnSource[];
 }
 
 export interface TreasuryReport {

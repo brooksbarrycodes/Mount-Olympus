@@ -1416,6 +1416,43 @@
 .treasury-panel--wide { max-width: 960px; }
 .treasury-panel .dash-kpis { grid-template-columns: repeat(4, 1fr); }
 
+/* Breathing room: content never touches the panel edge. */
+.treasury-panel { padding: 26px 30px 30px; }
+
+/* Summary band: big Net + two stat tiles */
+.treasury-summary { display: flex; gap: 14px; align-items: stretch; margin-bottom: 22px; }
+.treasury-net {
+  flex: 1.5; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(245, 200, 76, 0.2);
+  border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+}
+.treasury-net-val { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.treasury-net.is-pos .treasury-net-val { color: #8fd07e; }
+.treasury-net.is-neg .treasury-net-val { color: #e08a6f; }
+.treasury-net-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-soft); }
+.treasury-summary-stats { flex: 1; display: flex; gap: 10px; }
+.treasury-stat {
+  flex: 1; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px; padding: 14px; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+}
+.treasury-stat-val { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.treasury-stat-val.is-earn { color: var(--gold-light); }
+.treasury-stat-val.is-cost { color: #e08a6f; }
+.treasury-stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-soft); }
+
+/* Ledger: header + rows share one grid */
+.treasury-ledger { display: flex; flex-direction: column; }
+.treasury-ledger-head,
+.treasury-owner-row {
+  display: grid; grid-template-columns: 1fr 96px 96px 96px 22px;
+  align-items: center; gap: 14px;
+}
+.treasury-ledger-head {
+  padding: 0 4px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--text-soft); border-bottom: 1px solid rgba(245, 200, 76, 0.2);
+}
+.treasury-col-num { text-align: right; font-variant-numeric: tabular-nums; }
+.treasury-col-caret { text-align: center; }
+
 .treasury-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
 .treasury-monthnav { display: flex; align-items: center; gap: 6px; }
 .treasury-monthnav.is-dim { opacity: 0.4; }
@@ -1427,36 +1464,40 @@
 .treasury-monthlabel { min-width: 84px; text-align: center; font-size: 13px; color: var(--text-soft); }
 
 .treasury-seg { display: inline-flex; border: 1px solid var(--panel-edge); border-radius: 8px; overflow: hidden; }
-.treasury-seg--right { margin-left: auto; }
 .treasury-seg-btn { padding: 5px 12px; font-size: 12px; background: transparent; color: var(--text-soft); border: none; cursor: pointer; }
 .treasury-seg-btn.is-active { background: rgba(245, 200, 76, 0.18); color: var(--gold-light); }
 
 .treasury-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-soft); cursor: pointer; }
 .treasury-switch input { accent-color: var(--gold); }
 
-.treasury-group { margin-top: 14px; }
+.treasury-group { margin-top: 18px; }
 .treasury-group.is-dim { opacity: 0.62; }
 .treasury-group-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; }
 .treasury-group-title { margin: 0; font-family: var(--serif); font-size: 15px; color: var(--gold-light); }
 .treasury-group-note { font-size: 11px; color: var(--text-soft); font-style: italic; }
 
 .treasury-owner { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-.treasury-owner.is-empty { opacity: 0.5; }
-.treasury-owner-head {
-  display: grid; grid-template-columns: 26px 1fr auto auto 16px; align-items: center; gap: 10px;
-  width: 100%; padding: 8px 2px; background: none; border: none; text-align: left; color: inherit;
+.treasury-owner.is-empty { opacity: 0.45; }
+.treasury-owner-row {
+  width: 100%; background: transparent; border: none; cursor: pointer;
+  padding: 11px 4px; color: inherit; text-align: left;
 }
-.treasury-owner-name { font-size: 14px; color: var(--marble-light); }
-.treasury-owner-earn { font-size: 12px; color: #a6e3a1; white-space: nowrap; }
-.treasury-owner-cost { font-size: 14px; font-weight: 700; color: #e08a6f; white-space: nowrap; }
-.treasury-caret { font-size: 11px; color: var(--text-soft); text-align: center; }
+.treasury-owner-row:hover { background: rgba(245, 200, 76, 0.05); }
+.treasury-col-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.treasury-owner-name { font-size: 14px; color: var(--marble-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.treasury-col-num.is-earn { color: #a6e3a1; }
+.treasury-col-num.is-cost { color: #e08a6f; }
+.treasury-owner-net { font-weight: 700; }
+.treasury-owner-net.is-pos { color: #8fd07e; }
+.treasury-owner-net.is-neg { color: #e08a6f; }
 
-.treasury-vendors { padding: 2px 2px 10px 36px; display: flex; flex-direction: column; gap: 6px; }
-.treasury-vendor { display: grid; grid-template-columns: 150px 1fr 64px; align-items: center; gap: 10px; }
-.treasury-vendor-name { font-size: 12px; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.treasury-vendor-track { height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.treasury-vendor-fill { display: block; height: 100%; border-radius: 4px; }
-.treasury-vendor-cost { font-size: 12px; text-align: right; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+/* Expanded sub-lines (earnings sources + cost vendors) */
+.treasury-sublines { padding: 2px 4px 12px 40px; display: flex; flex-direction: column; gap: 7px; }
+.treasury-subline { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.treasury-subline-name { color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.treasury-subline-amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.treasury-subline-amt.is-earn { color: #a6e3a1; }
+.treasury-subline-amt.is-cost { color: var(--text-soft); }
 
 .god-badge { display: inline-flex; align-items: center; justify-content: center; color: #1a1610; font-weight: 700; font-size: 13px; font-family: var(--serif); }
 
