@@ -195,12 +195,18 @@ export interface VendorTotal {
   costUsd: number;
 }
 
+export interface EarnSource {
+  source: string;
+  earningsUsd: number;
+}
+
 export interface OwnerReport {
   ownerId: string;
   kind: OwnerKind;
   costUsd: number;
   earningsUsd: number;
   vendors: VendorTotal[];
+  earnSources: EarnSource[];
 }
 
 export interface TreasuryReport {
@@ -261,8 +267,11 @@ export function treasuryReport(range: ReportRange, month?: string): TreasuryRepo
     >;
   }
 
-  const acc = new Map<string, { cost: number; earn: number; vendors: Map<string, number> }>();
-  for (const o of OWNERS) acc.set(o.id, { cost: 0, earn: 0, vendors: new Map() });
+  const acc = new Map<
+    string,
+    { cost: number; earn: number; vendors: Map<string, number>; earnVendors: Map<string, number> }
+  >();
+  for (const o of OWNERS) acc.set(o.id, { cost: 0, earn: 0, vendors: new Map(), earnVendors: new Map() });
 
   for (const raw of rows) {
     const e = rowToEntry(raw);
@@ -271,6 +280,7 @@ export function treasuryReport(range: ReportRange, month?: string): TreasuryRepo
     const a = acc.get(oid)!;
     if (e.kind === "credit") {
       a.earn += e.amountUsd;
+      a.earnVendors.set(e.label, (a.earnVendors.get(e.label) ?? 0) + e.amountUsd);
     } else {
       a.cost += e.amountUsd;
       const v = vendorOf(e);
@@ -283,7 +293,10 @@ export function treasuryReport(range: ReportRange, month?: string): TreasuryRepo
     const vendors = [...a.vendors.entries()]
       .map(([vendor, costUsd]) => ({ vendor, costUsd }))
       .sort((x, y) => y.costUsd - x.costUsd);
-    return { ownerId: o.id, kind: o.kind, costUsd: a.cost, earningsUsd: a.earn, vendors };
+    const earnSources = [...a.earnVendors.entries()]
+      .map(([source, earningsUsd]) => ({ source, earningsUsd }))
+      .sort((x, y) => y.earningsUsd - x.earningsUsd);
+    return { ownerId: o.id, kind: o.kind, costUsd: a.cost, earningsUsd: a.earn, vendors, earnSources };
   });
 
   let businessCost = 0;

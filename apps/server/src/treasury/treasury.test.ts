@@ -129,6 +129,30 @@ describe("treasury ledger", () => {
     assert.equal(line!.costUsd, 12.34);
     assert.ok(rep.totals.personalCost >= 12.34);
   });
+
+  it("rolls credits up into per-owner earnings sources", () => {
+    recordCredit({
+      label: `${TEST_REF} Arb profit`,
+      amountUsd: 40,
+      category: "trading",
+      attributedGodId: "tyche",
+      source: "manual",
+      reference: `${TEST_REF}:earn-a`,
+    });
+    recordCredit({
+      label: `${TEST_REF} Arb profit`,
+      amountUsd: 12,
+      category: "trading",
+      attributedGodId: "tyche",
+      source: "manual",
+      reference: `${TEST_REF}:earn-b`,
+    });
+    const rep = treasuryReport("all");
+    const tyche = rep.owners.find((o) => o.ownerId === "tyche");
+    const src = tyche?.earnSources.find((s) => s.source === `${TEST_REF} Arb profit`);
+    assert.ok(src, "earnings source line exists");
+    assert.equal(src!.earningsUsd, 52, "two credits roll into one running earnings total");
+  });
 });
 
 describe("missions due parsing", () => {
