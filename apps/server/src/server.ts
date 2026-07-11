@@ -22,6 +22,7 @@ import { registerTreasuryRoutes } from "./treasury/routes.ts";
 import { registerMissionRoutes } from "./missions/routes.ts";
 import { registerDocumentRoutes } from "./documents/routes.ts";
 import { registerLinearRoutes } from "./linear/routes.ts";
+import { registerIrisRoutes } from "./iris/routes.ts";
 
 const ACTION_TYPES = ["etsy_listing"];
 const ZEUS_AGENT = "zeus";
@@ -197,6 +198,7 @@ export function buildServer() {
   registerDocumentRoutes(app);
   registerLinearRoutes(app);
   registerTycheRoutes(app);
+  registerIrisRoutes(app);
 
   return app;
 }

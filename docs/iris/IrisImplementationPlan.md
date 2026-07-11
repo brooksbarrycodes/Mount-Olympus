@@ -14,6 +14,7 @@ This document is the authoritative reference for building **Iris**, the AI opera
 | Date | Change |
 |------|--------|
 | 2026-07-06 | Initial plan from design conversation with Brooks |
+| 2026-07-07 | Phases 1–7 implemented (`apps/server/src/iris/`, `apps/client/src/ui/iris/`). Adapted to repo: env in central `config.ts` (`config.iris`), daily jobs on `scheduler.ts` tick + `irisLoop.ts` `setInterval`, greenfield `iris_notifications` mirrored into Missions HUD, procedural god sprite, `iris` added to `treasury/owners.ts`, `$200/mo` via new credit-kind `treasury_recurring`. Gmail via raw REST (no googleapis dep). Lovable client ships with copy-paste fallback pending the API spike. Verified: `npm run smoke:iris` + typecheck. Pending Brooks: Places/Yelp keys, Iris Gmail + OAuth, `secrets/iris-examples.md`, Lovable API key. |
 
 ---
 

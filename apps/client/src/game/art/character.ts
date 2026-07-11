@@ -126,6 +126,17 @@ export const GOD_COLORS: Record<string, CharColors> = {
     bearded: false,
     aura: "rgba(42,157,143,0.2)",
   },
+  iris: {
+    cloak: "#b48cff",
+    cloakShade: "#8663cc",
+    skin: P.skin,
+    skinShade: P.skinShade,
+    hair: "#f2e3c0",
+    hairShade: "#cdb98f",
+    trim: P.gold,
+    bearded: false,
+    aura: "rgba(180,140,255,0.22)",
+  },
 };
 
 /** Look up the color set for an Opp id (defaults to a Zeus-like divine set). */

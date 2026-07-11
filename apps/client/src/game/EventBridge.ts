@@ -28,6 +28,8 @@ export interface GameEventMap {
   "game:ready": undefined;
   /** Open the Tyche cross-venue trading floor monitor. */
   "game:open-tyche-trading": undefined;
+  /** Open the Iris web-herald command board. */
+  "game:open-iris-board": undefined;
   /** Open missions overlay. */
   "game:open-missions": undefined;
   /** Missions list changed — HUD should refresh. */
@@ -49,6 +51,8 @@ export interface GameEventMap {
   "ui:send-chat": { oppId: string; text: string };
   /** Close the Tyche trading floor overlay. */
   "ui:close-tyche-trading": undefined;
+  /** Close the Iris command board overlay. */
+  "ui:close-iris-board": undefined;
   /** Close the command desk dashboard (player stands up). */
   "ui:close-dashboard": undefined;
   /** Close the oversight control center. */

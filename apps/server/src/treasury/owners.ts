@@ -26,6 +26,7 @@ export const OWNERS: Owner[] = [
   { id: "oracle", displayName: "The Oracle", kind: "god" },
   { id: "apollo", displayName: "Apollo", kind: "god" },
   { id: "tyche", displayName: "Tyche", kind: "god" },
+  { id: "iris", displayName: "Iris", kind: "god" },
   { id: "archon", displayName: "HQ / Operations", kind: "hq" },
   { id: "personal", displayName: "Personal", kind: "personal" },
 ];

@@ -56,6 +56,12 @@ export function initTreasurySchema(): void {
     CREATE INDEX IF NOT EXISTS idx_missions_active ON missions(completed_at, due_at);
     CREATE INDEX IF NOT EXISTS idx_documents_created ON documents(created_at DESC);
   `);
+
+  // Migration: recurring rows can be credits (e.g. Iris $200/mo MRR), not just costs.
+  const cols = db.prepare(`PRAGMA table_info(treasury_recurring)`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === "kind")) {
+    db.exec(`ALTER TABLE treasury_recurring ADD COLUMN kind TEXT NOT NULL DEFAULT 'cost'`);
+  }
 }
 
 export { nowIso };

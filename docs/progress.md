@@ -384,3 +384,14 @@ Completely reimagined the Pantheon interior as a living, domed command hall.
 - [x] Phase 6: Linear GraphQL adapter (mock fallback), REST routes, Zeus Linear tools.
 - [x] Phase 7: `CommandDashboard` → Pantheon HQ (Overview/Tasks/Missions/Documents/Businesses/Treasury tabs + `LinearBoard`).
 - [x] Phase 8: `treasury.test.ts`, `smoke-treasury.ts`, `docs/treasury/manual-qa.md`, `.env.example` treasury/Linear vars.
+
+## Task — Iris: restaurant web-herald funnel (Phases 1–7)
+
+- [x] Phase 1: Iris shell — `apps/server/src/iris/` (schema, repositories, killSwitch, routes, irisLoop); wired into `server.ts`/`main.ts`; procedural god sprite (`keys.ts`/`character.ts`/`textures.ts`); roster + Temple of Iris + `commandBoard` station + `IrisCommandBoard` overlay; `iris` added to `treasury/owners.ts`.
+- [x] Phase 2: Lead discovery — NY affluent zips, Google Places (New) scanner + mock fallback, domain/email/chain/multi-location filters, disqualification log, `POST /iris/leads/discover`.
+- [x] Phase 3: Gmail (raw REST, no googleapis dep) OAuth connect flow + send/sync; LLM cold-email drafting from `secrets/iris-examples.md`; approval queue; drip drain (`IRIS_DAILY_SEND_CAP`).
+- [x] Phase 4: Inbox poll, intent classifier (LLM + keyword fallback), escalation (day 1–3 nudge, day-4 auto-reply, paused=notify-only), `iris_notifications` mirrored to Missions HUD, `get_iris_pipeline_summary` Zeus tool + `iris` delegate branch.
+- [x] Phase 5: Research aggregator → `BusinessResearchPack` (Place Details + mock), recency conflict log, never-invent, `photos_missing` flag.
+- [x] Phase 6: Brand inference (LLM) → bespoke Lovable mega-prompt + deterministic fact-check pass; Lovable client with copy-paste fallback (`spike:lovable` to validate API); daily cost cap; preview-delivery draft.
+- [x] Phase 7: `closed_won` → `$200/mo` credit-kind `treasury_recurring` (new `kind` column) + `iris-web` revenue; board treasury strip; ready-to-close view. Verified `smoke:iris` + typecheck.
+- [ ] Pending Brooks (see IrisImplementationPlan §19): Places/Yelp keys, Iris Gmail + OAuth client, `secrets/iris-examples.md`, Lovable API key.

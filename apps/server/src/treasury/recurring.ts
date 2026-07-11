@@ -1,16 +1,38 @@
 import { db, nowIso } from "../core/db.ts";
-import { recordCost } from "./ledger.ts";
-import type { TreasuryCategory } from "./ledger.ts";
+import { recordCost, recordCredit } from "./ledger.ts";
+import type { TreasuryCategory, TreasuryKind } from "./ledger.ts";
 
 export interface RecurringCost {
   id: number;
   label: string;
   amountUsd: number;
   cadence: string;
+  kind: TreasuryKind;
   category: TreasuryCategory;
   attributedGodId: string;
   nextAccrueAt: string;
   active: boolean;
+}
+
+/** Record a recurring row's charge as a cost or credit per its kind. */
+function recordRecurring(row: {
+  kind: string;
+  label: string;
+  amount_usd: number;
+  category: TreasuryCategory;
+  attributed_god_id: string;
+  reference: string;
+}): void {
+  const opts = {
+    label: String(row.label),
+    amountUsd: Number(row.amount_usd),
+    category: row.category as TreasuryCategory,
+    attributedGodId: String(row.attributed_god_id),
+    source: "recurring" as const,
+    reference: row.reference,
+  };
+  if (String(row.kind) === "credit") recordCredit(opts);
+  else recordCost(opts);
 }
 
 export type RecurringCadence = "monthly" | "yearly";
@@ -31,6 +53,7 @@ export function addRecurring(opts: {
   category?: TreasuryCategory;
   attributedGodId?: string;
   cadence?: RecurringCadence;
+  kind?: TreasuryKind;
 }): number {
   const cadence = opts.cadence ?? "monthly";
   // Due at the start of the current month so the first charge accrues right away
@@ -41,8 +64,8 @@ export function addRecurring(opts: {
   const r = db
     .prepare(
       `INSERT INTO treasury_recurring
-        (label, amount_usd, cadence, category, attributed_god_id, next_accrue_at, active, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+        (label, amount_usd, cadence, category, attributed_god_id, next_accrue_at, active, kind, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
     )
     .run(
       opts.label,
@@ -51,6 +74,7 @@ export function addRecurring(opts: {
       opts.category ?? "subscription",
       opts.attributedGodId ?? "archon",
       next.toISOString(),
+      opts.kind ?? "cost",
       nowIso(),
     );
   return Number(r.lastInsertRowid);
@@ -65,6 +89,7 @@ export function listRecurring(): RecurringCost[] {
     label: String(r.label),
     amountUsd: Number(r.amount_usd),
     cadence: String(r.cadence),
+    kind: (String(r.kind ?? "cost") === "credit" ? "credit" : "cost") as TreasuryKind,
     category: r.category as TreasuryCategory,
     attributedGodId: String(r.attributed_god_id),
     nextAccrueAt: String(r.next_accrue_at),
@@ -108,12 +133,12 @@ export function backfillCurrentMonth(): number {
       .get(reference, startIso);
     if (existing) continue;
 
-    recordCost({
+    recordRecurring({
+      kind: String(row.kind ?? "cost"),
       label: String(row.label),
-      amountUsd: Number(row.amount_usd),
+      amount_usd: Number(row.amount_usd),
       category: row.category as TreasuryCategory,
-      attributedGodId: String(row.attributed_god_id),
-      source: "recurring",
+      attributed_god_id: String(row.attributed_god_id),
       reference,
     });
     count++;
@@ -129,12 +154,12 @@ export function accrueRecurring(): number {
     .all(now) as Array<Record<string, unknown>>;
   let count = 0;
   for (const row of due) {
-    recordCost({
+    recordRecurring({
+      kind: String(row.kind ?? "cost"),
       label: String(row.label),
-      amountUsd: Number(row.amount_usd),
+      amount_usd: Number(row.amount_usd),
       category: row.category as TreasuryCategory,
-      attributedGodId: String(row.attributed_god_id),
-      source: "recurring",
+      attributed_god_id: String(row.attributed_god_id),
       reference: `recurring:${row.id}`,
     });
     const next = new Date(String(row.next_accrue_at));

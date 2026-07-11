@@ -365,6 +365,134 @@ export interface LinearIssue {
   assignee: string | null;
 }
 
+export interface IrisLead {
+  id: number;
+  businessName: string;
+  placeId: string | null;
+  yelpId: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  zip: string | null;
+  priceTier: string | null;
+  stage: string;
+  instagramUrl: string | null;
+  hasDomain: boolean;
+  photosMissing: boolean;
+  intentTier: string | null;
+  researchPackJson: string | null;
+  lovableProjectId: string | null;
+  previewUrl: string | null;
+  discoveredAt: string;
+  closedAt: string | null;
+  notes: string | null;
+  lovablePrompt: string | null;
+  giftDate: string | null;
+}
+
+export interface IrisNotification {
+  id: number;
+  type: string;
+  leadId: number | null;
+  payload: Record<string, unknown>;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface IrisDiscoveryState {
+  running: boolean;
+  startedAt: string | null;
+  finishedAt: string | null;
+  zipsScanned: number;
+  candidates: number;
+  queued: number;
+  disqualified: number;
+  error: string | null;
+}
+
+export interface IrisDisqualified {
+  id: number;
+  businessName: string;
+  placeId: string | null;
+  zip: string | null;
+  reason: string;
+  createdAt: string;
+}
+
+export interface IrisDraft {
+  id: number;
+  leadId: number;
+  subject: string;
+  body: string;
+  status: "pending_approval" | "approved" | "sent" | "rejected";
+  kind: "cold" | "premade" | "preview";
+  approvedAt: string | null;
+  sentAt: string | null;
+  createdAt: string;
+}
+
+export interface IrisGift {
+  lead: IrisLead;
+  buildUrl: string | null;
+}
+
+export interface IrisDimStat {
+  value: string;
+  sent: number;
+  replied: number;
+  replyRate: number;
+  intentReached: number;
+  closedWon: number;
+}
+
+export interface IrisStats {
+  totalSent: number;
+  totalReplied: number;
+  replyRate: number;
+  dims: Record<string, IrisDimStat[]>;
+}
+
+export interface IrisEmail {
+  id: number;
+  leadId: number;
+  gmailMessageId: string | null;
+  threadId: string | null;
+  direction: "inbound" | "outbound";
+  sentBy: string | null;
+  subject: string | null;
+  bodyText: string | null;
+  receivedAt: string;
+  intentTier: string | null;
+  intentConfidence: number | null;
+  intentEvidence: string | null;
+}
+
+export interface IrisEscalation {
+  id: number;
+  leadId: number;
+  ownerRepliedAt: string;
+  nudgeDay: number;
+  nudgeSentAt: string | null;
+  irisAutoRepliedAt: string | null;
+  resolvedAt: string | null;
+}
+
+export interface IrisStatus {
+  ok: boolean;
+  paused: boolean;
+  loop: {
+    running: boolean;
+    lastTickAt: string | null;
+    lastSendResult?: { sent: number; skipped: string | null } | null;
+  };
+  funnel: Record<string, number>;
+  discovery: IrisDiscoveryState;
+  drafting: { running: boolean; drafted: number; failed: number; error: string | null };
+  gmailConnected: boolean;
+  examplesLoaded: boolean;
+  dailySendCap: number;
+}
+
 export const agentApi = {
   base: BASE,
 
@@ -492,6 +620,65 @@ export const agentApi = {
     post<{ ok: boolean }>("/tyche/session/stop", { reason: reason ?? "manual_stop" }),
   tycheEvents: () =>
     get<{ events: TycheSystemEvent[]; riskDecisions: unknown[] }>("/tyche/events?limit=200"),
+
+  irisStatus: () => get<IrisStatus>("/iris/status"),
+  irisLeads: (stage?: string) =>
+    get<{ leads: IrisLead[] }>(`/iris/leads${stage ? `?stage=${stage}` : ""}`),
+  irisLead: (id: number) => get<{ lead: IrisLead }>(`/iris/leads/${id}`),
+  irisSetStage: (id: number, stage: string) =>
+    patch<{ ok: boolean; lead: IrisLead }>(`/iris/leads/${id}/stage`, { stage }),
+  irisNotifications: () =>
+    get<{ notifications: IrisNotification[] }>("/iris/notifications"),
+  irisNotificationsRead: (ids: number[]) =>
+    post<{ ok: boolean }>("/iris/notifications/read", { ids }),
+  irisPause: (paused: boolean) => post<{ ok: boolean; paused: boolean }>("/iris/pause", { paused }),
+  irisDiscover: (opts?: { zips?: string[]; maxLeads?: number }) =>
+    post<{ ok: boolean; discovery: IrisDiscoveryState }>("/iris/leads/discover", opts ?? {}),
+  irisDisqualified: () =>
+    get<{ disqualified: IrisDisqualified[] }>("/iris/disqualified"),
+  irisDrafts: (status?: string) =>
+    get<{ drafts: IrisDraft[] }>(`/iris/drafts${status ? `?status=${status}` : ""}`),
+  irisGenerateDrafts: () => post<{ ok: boolean }>("/iris/outreach/draft", {}),
+  irisApproveDrafts: (ids: number[], edits?: Record<string, { subject?: string; body?: string }>) =>
+    post<{ ok: boolean; approved: number }>("/iris/outreach/approve", { ids, edits }),
+  irisRejectDraft: (id: number) => post<{ ok: boolean }>(`/iris/outreach/${id}/reject`, {}),
+  irisSendNow: () =>
+    post<{ ok: boolean; result: { sent: number; skipped: string | null } }>("/iris/outreach/send-now", {}),
+  irisGmailConnect: () => get<{ url: string }>("/iris/gmail/connect"),
+  irisLeadEmails: (id: number) => get<{ emails: IrisEmail[] }>(`/iris/leads/${id}/emails`),
+  irisMarkHandled: (id: number) => patch<{ ok: boolean }>(`/iris/leads/${id}/handled`, {}),
+  irisResearch: (id: number) =>
+    post<{ ok: boolean; pack?: unknown; error?: string }>(`/iris/leads/${id}/research`, {}),
+  irisBuild: (id: number) =>
+    post<{ ok: boolean; prompt?: string; buildUrl?: string; error?: string }>(
+      `/iris/leads/${id}/build`,
+      {},
+    ),
+  irisGiftToday: () => get<{ gift: IrisGift | null }>("/iris/gift/today"),
+  irisGiftPick: () =>
+    post<{ ok: boolean; lead?: IrisLead; prompt?: string; buildUrl?: string; error?: string }>(
+      "/iris/gift/pick",
+      {},
+    ),
+  irisStats: () => get<{ stats: IrisStats; playbook: string | null }>("/iris/stats"),
+  irisRevisionPrompt: (id: number, request?: string) =>
+    post<{
+      ok: boolean;
+      prompt?: string;
+      factCheck?: { ok: boolean; violations: string[] };
+      sourceRequest?: string;
+      error?: string;
+    }>(`/iris/leads/${id}/revision-prompt`, { request }),
+  irisEmails: (limit = 300) => get<{ emails: IrisEmail[] }>(`/iris/emails?limit=${limit}`),
+  irisInboxSync: () =>
+    post<{ ok: boolean; result: { threadsChecked: number; newInbound: number } }>("/iris/inbox/sync", {}),
+  irisEscalations: () => get<{ escalations: IrisEscalation[] }>("/iris/escalations"),
+  irisPrompt: (id: number) =>
+    get<{ ok: boolean; prompt: string; factCheck: { ok: boolean; violations: string[] } }>(
+      `/iris/leads/${id}/prompt`,
+    ),
+  irisSetPreview: (id: number, body: { previewUrl: string; lovableProjectId?: string }) =>
+    patch<{ ok: boolean; lead: IrisLead }>(`/iris/leads/${id}/preview`, body),
 
   tycheStream(handlers: {
     onTrade: (trade: TycheTradeBundle) => void;

@@ -10,6 +10,7 @@
     "smoke:zeus": "tsx scripts/smoke-zeus.ts",
     "smoke:tyche": "tsx scripts/smoke-tyche.ts",
     "smoke:treasury": "tsx scripts/smoke-treasury.ts",
+    "smoke:iris": "tsx scripts/smoke-iris.ts",
     "test:tyche": "tsx --test src/tyche/tyche.test.ts",
     "test:treasury": "tsx --test src/treasury/treasury.test.ts",
     "typecheck": "tsc --noEmit"

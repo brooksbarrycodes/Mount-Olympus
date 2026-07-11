@@ -112,6 +112,19 @@ export const config = {
     sessionMaxNotionalUsd: envNum("TYCHE_SESSION_MAX_NOTIONAL_USD", 500),
   },
 
+  iris: {
+    googlePlacesApiKey: env("GOOGLE_PLACES_API_KEY"),
+    yelpApiKey: env("YELP_API_KEY"),
+    gmail: {
+      clientId: env("IRIS_GMAIL_CLIENT_ID"),
+      clientSecret: env("IRIS_GMAIL_CLIENT_SECRET"),
+      refreshToken: env("IRIS_GMAIL_REFRESH_TOKEN"),
+      address: env("IRIS_GMAIL_ADDRESS"),
+    },
+    dailySendCap: envNum("IRIS_DAILY_SEND_CAP", 20),
+    dailyCostCapUsd: envNum("IRIS_DAILY_COST_CAP_USD", 10),
+  },
+
   kalshi: {
     env: (env("KALSHI_ENV", "demo") === "production" ? "production" : "demo") as KalshiEnv,
     /** Key ID from Kalshi Profile → API Keys (KALSHI-ACCESS-KEY header). */
@@ -148,6 +161,15 @@ export function llmIsLive(): boolean {
 /** True when ElevenLabs TTS is configured (independent of ADAPTER_MODE). */
 export function ttsIsLive(): boolean {
   return config.elevenlabs.apiKey.length > 0;
+}
+
+export function irisPlacesConfigured(): boolean {
+  return config.iris.googlePlacesApiKey.length > 0;
+}
+
+export function irisGmailConfigured(): boolean {
+  const g = config.iris.gmail;
+  return g.clientId.length > 0 && g.clientSecret.length > 0 && g.refreshToken.length > 0;
 }
 
 export function kalshiIsConfigured(): boolean {

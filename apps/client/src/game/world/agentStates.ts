@@ -98,6 +98,31 @@ export const opps: OppDef[] = [
       "Spreads don't lie.",
     ],
   },
+  {
+    id: "iris",
+    name: "Iris",
+    title: "Goddess of the Rainbow — Messenger & Web Herald",
+    domain:
+      "Finds local businesses without a web presence, sends the offer, forges preview sites from real listings, and carries owner requests back to the forge.",
+    textureKey: TX.iris,
+    accent: "#b48cff",
+    spawn: { x: 2820, y: 1620 },
+    wanderRadius: 44,
+    status: "running",
+    activity: "Scanning New York listings for restaurants with no bridge to the web.",
+    task: "Queue the first hundred heralds",
+    greeting:
+      "I carry offers to those who have no bridge to the web. Show me whom to herald.",
+    homeLocationId: "temple-iris",
+    businessId: "iris-web",
+    divineGlow: true,
+    chatter: [
+      "Another letter sealed.",
+      "They replied — your turn, Archon.",
+      "Preview link ready.",
+      "Soft interest on the wind.",
+    ],
+  },
 ];
 
 /**

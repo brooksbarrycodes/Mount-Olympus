@@ -61,6 +61,8 @@ export interface InteriorDef {
   scriptorium?: { x: number; y: number };
   /** Trading desk in Tyche's temple — opens the arb monitor. */
   tradingDesk?: { x: number; y: number };
+  /** Command board in Iris's temple — opens the web-herald pipeline board. */
+  commandBoard?: { x: number; y: number };
   /** Back-dais throne base (bottom-center); the player's seat at the desk. */
   throne?: { x: number; y: number };
   /** God Opp ids that gather at the table for meetings. */
@@ -181,5 +183,35 @@ export const interiors: Record<string, InteriorDef> = {
     characterScale: 1.45,
     /** Same zoom range as Temple of Zeus (820×560 fill, default 2.6 start). */
     cameraFill: { w: 820, h: 560 },
+  },
+  "temple-iris": {
+    id: "temple-iris",
+    name: "Temple of Iris",
+    width: 820,
+    height: 560,
+    accent: "#b48cff",
+    theme: "temple",
+    rug: "#4a3a73",
+    entry: { x: 410, y: 490 },
+    exit: { x: 410, y: 526 },
+    braziers: [
+      { x: 180, y: 250 },
+      { x: 640, y: 250 },
+    ],
+    banners: [230, 410, 590],
+    dais: { x: 410, y: 230, w: 220, statue: TX.statueGoddess },
+    commandBoard: { x: 410, y: 330 },
+    props: [
+      { key: TX.columnGold, x: 230, y: 250 },
+      { key: TX.columnGold, x: 590, y: 250 },
+      { key: TX.statueGoddess, x: 150, y: 430 },
+      { key: TX.amphora, x: 300, y: 480 },
+      { key: TX.amphora, x: 520, y: 480 },
+    ],
+    placards: [
+      { x: 410, y: 150, title: "Herald's Dais", subtitle: "The messenger of the web" },
+      { x: 410, y: 410, title: "Command Board", subtitle: "Leads, letters & previews" },
+    ],
+    occupant: { oppId: "iris", x: 530, y: 320 },
   },
 };

@@ -22,6 +22,8 @@ import { setTychePaused } from "../tyche/risk/killSwitch.ts";
 import { listTrades, todayPnlUsd } from "../tyche/storage/repositories.ts";
 import { getSessionStatus } from "../tyche/session/sessionManager.ts";
 import { getWatchdogState, emergencyStopTyche } from "../tyche/watchdog/zeusWatchdog.ts";
+import { getIrisPipelineSummary } from "../iris/pipeline/summary.ts";
+import { setIrisPaused } from "../iris/killSwitch.ts";
 import { setKill } from "../core/guardrails.ts";
 import { treasurySummary, recordCost, listEntries } from "../treasury/ledger.ts";
 import {
@@ -346,6 +348,15 @@ const tools: Tool[] = [
   },
   {
     spec: {
+      name: "get_iris_pipeline_summary",
+      description:
+        "Iris web-herald funnel: leads by stage, replies waiting on Brooks, strong-intent count, Gmail/examples readiness, pause state.",
+      parameters: noArgs as unknown as Record<string, unknown>,
+    },
+    run: () => getIrisPipelineSummary(),
+  },
+  {
+    spec: {
       name: "delegate",
       description: "Assign a task to a worker god (e.g. 'oracle' or 'apollo'). Records the decree.",
       parameters: {
@@ -396,6 +407,18 @@ const tools: Tool[] = [
             return { ok: true, target: "tyche", action: "scan", status: getTycheStatus() };
           }
           return { ok: true, target: "tyche", status: getTycheStatus() };
+        }
+        if (target.includes("iris")) {
+          const lower = task.toLowerCase();
+          if (lower.includes("pause")) {
+            setIrisPaused(true);
+            return { ok: true, target: "iris", action: "paused" };
+          }
+          if (lower.includes("resume") || lower.includes("unpause")) {
+            setIrisPaused(false);
+            return { ok: true, target: "iris", action: "resumed" };
+          }
+          return { ok: true, target: "iris", summary: getIrisPipelineSummary() };
         }
         return {
           ok: true,

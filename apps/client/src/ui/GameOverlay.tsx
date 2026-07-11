@@ -8,6 +8,7 @@ import { CommandDashboard } from "./CommandDashboard";
 import { ControlCenter } from "./ControlCenter";
 import { CouncilMeetingOverlay } from "./CouncilMeetingOverlay";
 import { TycheTradingFloor } from "./TycheTradingFloor";
+import { IrisCommandBoard } from "./iris/IrisCommandBoard";
 import { TreasuryBreakdown } from "./TreasuryBreakdown";
 import { MissionsOverlay } from "./MissionsOverlay";
 import { DocumentWorkspace } from "./DocumentWorkspace";
@@ -41,6 +42,7 @@ export function GameOverlay() {
   const [controlOpen, setControlOpen] = useState(false);
   const [meeting, setMeeting] = useState<string[] | null>(null);
   const [tycheOpen, setTycheOpen] = useState(false);
+  const [irisOpen, setIrisOpen] = useState(false);
   const [treasuryOpen, setTreasuryOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
   const [documentsOpen, setDocumentsOpen] = useState(false);
@@ -88,6 +90,16 @@ export function GameOverlay() {
   useBridge(
     "ui:close-tyche-trading",
     useCallback(() => setTycheOpen(false), []),
+  );
+
+  useBridge(
+    "game:open-iris-board",
+    useCallback(() => setIrisOpen(true), []),
+  );
+
+  useBridge(
+    "ui:close-iris-board",
+    useCallback(() => setIrisOpen(false), []),
   );
 
   useBridge(
@@ -308,6 +320,11 @@ export function GameOverlay() {
     bridge.emit("ui:close-tyche-trading", undefined);
   }, []);
 
+  const handleCloseIris = useCallback(() => {
+    setIrisOpen(false);
+    bridge.emit("ui:close-iris-board", undefined);
+  }, []);
+
   const isZeus = dialog?.oppId === "zeus";
 
   return (
@@ -337,6 +354,7 @@ export function GameOverlay() {
       {controlOpen && <ControlCenter onClose={handleCloseControl} />}
       {meeting && <CouncilMeetingOverlay attendees={meeting} onEnd={handleEndMeeting} />}
       {tycheOpen && <TycheTradingFloor onClose={handleCloseTyche} />}
+      {irisOpen && <IrisCommandBoard onClose={handleCloseIris} />}
       {treasuryOpen && <TreasuryBreakdown onClose={() => setTreasuryOpen(false)} />}
       {missionsOpen && <MissionsOverlay onClose={() => setMissionsOpen(false)} />}
       {documentsOpen && <DocumentWorkspace onClose={() => setDocumentsOpen(false)} />}

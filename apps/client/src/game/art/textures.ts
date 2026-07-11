@@ -29,6 +29,7 @@ const GOD_TEXTURES: Record<string, string> = {
   apollo: TX.apollo,
   oracle: TX.oracle,
   tyche: TX.tyche,
+  iris: TX.iris,
 };
 
 /**

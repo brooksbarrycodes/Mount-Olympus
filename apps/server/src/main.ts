@@ -3,6 +3,7 @@ import { seedIfEmpty } from "./core/db.ts";
 import { buildServer } from "./server.ts";
 import { startScheduler } from "./scheduler.ts";
 import { startTycheLoop } from "./tyche/routes.ts";
+import { startIrisLoop } from "./iris/irisLoop.ts";
 import { initTreasury } from "./treasury/routes.ts";
 
 async function main() {
@@ -12,6 +13,7 @@ async function main() {
   const app = buildServer();
   startScheduler();
   startTycheLoop();
+  startIrisLoop();
 
   await app.listen({ port: config.port, host: "0.0.0.0" });
 

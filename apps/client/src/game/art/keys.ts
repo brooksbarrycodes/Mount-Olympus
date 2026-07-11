@@ -84,6 +84,7 @@ export const TX = {
   apollo: "tx-apollo",
   oracle: "tx-oracle",
   tyche: "tx-tyche",
+  iris: "tx-iris",
 
   // Effects / UI (procedural)
   shadow: "tx-shadow",

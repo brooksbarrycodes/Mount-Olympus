@@ -91,11 +91,22 @@ export const locations: LocationDef[] = [
     description: "Fortune's shrine and the cross-venue arb trading desk.",
     doorOffsetY: 24,
   },
+  {
+    id: "temple-iris",
+    name: "Temple of Iris",
+    // ponytail: reuses Tyche's temple art until a bespoke temple_iris.png exists
+    textureKey: TX.templeTyche,
+    x: 2820,
+    y: 1500,
+    scale: 0.34,
+    enterable: true,
+    description: "The messenger's hall. Iris's web-herald command board.",
+    doorOffsetY: 24,
+  },
 ];
 
 /** Empty buildable plots advertising future growth (reserved god-regions). */
 export const templePlots: Array<{ x: number; y: number }> = [
-  { x: 2820, y: 1560 },
   { x: 760, y: 1760 },
   { x: 1240, y: 1900 },
   { x: 2380, y: 1860 },

@@ -1,5 +1,6 @@
 import { runDailyReport } from "./agents/oracle.ts";
 import { accrueRecurring } from "./treasury/recurring.ts";
+import { evaluateEscalations } from "./iris/inbox/escalation.ts";
 
 /**
  * Lightweight scheduler. The Oracle does NOT run continuously - she produces
@@ -26,6 +27,10 @@ export function startScheduler(): void {
     } catch (err) {
       console.error("[scheduler] recurring accrual failed:", err);
     }
+    // Iris escalation: nudge Brooks days 1-3, auto-reply day 4.
+    evaluateEscalations().catch((err) => {
+      console.error("[scheduler] iris escalation failed:", err);
+    });
   }, DAY_MS);
   // Do not block process exit on this timer.
   timer.unref?.();

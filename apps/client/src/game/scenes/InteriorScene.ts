@@ -28,7 +28,7 @@ interface Seat {
 }
 
 /** What the player is currently doing while seated (drives which overlay closes). */
-type SeatMode = "none" | "gathering" | "meeting" | "desk" | "trading";
+type SeatMode = "none" | "gathering" | "meeting" | "desk" | "trading" | "herald";
 
 /**
  * A bounded interior room you walk around in. The Pantheon is a bespoke command
@@ -722,6 +722,15 @@ export class InteriorScene extends Phaser.Scene {
         getPos: () => ({ x: this.def.tradingDesk!.x, y: this.def.tradingDesk!.y + 20 }),
       });
     }
+    if (this.def.commandBoard) {
+      list.push({
+        kind: "enter",
+        refId: "iris-board",
+        label: "Open the command board",
+        range: 54,
+        getPos: () => ({ x: this.def.commandBoard!.x, y: this.def.commandBoard!.y + 20 }),
+      });
+    }
     if (this.def.scriptorium) {
       list.push({
         kind: "enter",
@@ -759,6 +768,7 @@ export class InteriorScene extends Phaser.Scene {
       if (target.refId === "table-head") this.beginMeeting();
       else if (target.refId === "command-desk") this.sitAtDesk();
       else if (target.refId === "trading-desk") this.sitAtTradingDesk();
+      else if (target.refId === "iris-board") this.standAtCommandBoard();
       else if (target.refId === "scriptorium") bridge.emit("game:open-documents", undefined);
     }
   }
@@ -786,6 +796,14 @@ export class InteriorScene extends Phaser.Scene {
     this.player.snapTo(this.def.tradingDesk.x, this.def.tradingDesk.y + 20, "up", true);
     this.inputSystem.setEnabled(false);
     bridge.emit("game:open-tyche-trading", undefined);
+  }
+
+  private standAtCommandBoard(): void {
+    if (this.seatMode !== "none" || !this.def.commandBoard) return;
+    this.seatMode = "herald";
+    this.player.snapTo(this.def.commandBoard.x, this.def.commandBoard.y + 20, "up");
+    this.inputSystem.setEnabled(false);
+    bridge.emit("game:open-iris-board", undefined);
   }
 
   private endSeated(): void {
@@ -850,6 +868,7 @@ export class InteriorScene extends Phaser.Scene {
     bridge.on("ui:talk", onTalk);
     bridge.on("ui:close-dashboard", onCloseDash);
     bridge.on("ui:close-tyche-trading", onCloseDash);
+    bridge.on("ui:close-iris-board", onCloseDash);
     bridge.on("ui:end-meeting", onEndMeeting);
     this.handlers.push(
       () => bridge.off("ui:close-dialog", onClose),
@@ -857,6 +876,7 @@ export class InteriorScene extends Phaser.Scene {
       () => bridge.off("ui:talk", onTalk),
       () => bridge.off("ui:close-dashboard", onCloseDash),
       () => bridge.off("ui:close-tyche-trading", onCloseDash),
+      () => bridge.off("ui:close-iris-board", onCloseDash),
       () => bridge.off("ui:end-meeting", onEndMeeting),
     );
   }

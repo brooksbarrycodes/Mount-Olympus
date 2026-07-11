@@ -2098,3 +2098,819 @@
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+/* --- Iris Command Board — "The Rainbow Bridge" ------------------------------ */
+/* Bespoke Iris identity: deep indigo shell, violet home accent, one iridescent
+   spectrum gradient used sparingly (shell top border, active nav, funnel tint). */
+
+.tyche-desk-shell {
+  position: relative;
+}
+
+.iris-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 4, 14, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100000;
+  animation: scrim-in 140ms ease-out;
+}
+
+.iris-shell {
+  --iris-bg: #0c0a16;
+  --iris-panel: #131022;
+  --iris-line: rgba(180, 140, 255, 0.14);
+  --iris-violet: #b48cff;
+  --iris-violet-soft: rgba(180, 140, 255, 0.12);
+  --iris-text: #e8e4f4;
+  --iris-muted: #8f89a6;
+  --iris-ok: #6bd47f;
+  --iris-warn: #e8b44a;
+  --iris-bad: #f0716b;
+  --iris-spectrum: linear-gradient(90deg, #ff6b6b, #ffb347, #f5e663, #6bd47f, #5bc8ff, #b48cff);
+  width: min(1280px, 96vw);
+  height: min(92vh, 900px);
+  display: flex;
+  flex-direction: column;
+  background: var(--iris-bg);
+  border: 1px solid rgba(180, 140, 255, 0.3);
+  border-radius: 12px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+  color: var(--iris-text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Signature move #1: thin spectrum line across the top of the shell. */
+.iris-shell::before {
+  content: "";
+  display: block;
+  height: 2px;
+  flex-shrink: 0;
+  background: var(--iris-spectrum);
+}
+
+.iris-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 12px 18px 10px;
+  border-bottom: 1px solid var(--iris-line);
+  background: linear-gradient(180deg, rgba(180, 140, 255, 0.07), transparent);
+  flex-shrink: 0;
+}
+
+.iris-eyebrow {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.iris-header h2 {
+  margin: 2px 0 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  color: #f4f0ff;
+  letter-spacing: 0.3px;
+}
+
+.iris-header-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--iris-muted);
+}
+
+.iris-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.iris-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--iris-violet-soft);
+  border: 1px solid rgba(180, 140, 255, 0.4);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--iris-violet);
+}
+
+.iris-pill--warn {
+  background: rgba(232, 180, 74, 0.15);
+  border-color: rgba(232, 180, 74, 0.45);
+  color: var(--iris-warn);
+}
+
+.iris-pill--bad {
+  background: rgba(240, 113, 107, 0.14);
+  border-color: rgba(240, 113, 107, 0.45);
+  color: var(--iris-bad);
+}
+
+.iris-error {
+  margin: 0;
+  padding: 8px 18px;
+  color: var(--iris-bad);
+  background: rgba(240, 113, 107, 0.1);
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+/* --- Funnel bar: the rainbow bridge ---------------------------------------- */
+
+.iris-funnel {
+  display: flex;
+  gap: 4px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--iris-line);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.iris-funnel-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 58px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  flex-shrink: 0;
+}
+
+.iris-funnel-chip:hover { background: rgba(255, 255, 255, 0.04); }
+
+.iris-funnel-chip--zero { opacity: 0.32; }
+
+.iris-funnel-count {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.iris-funnel-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--iris-muted);
+  white-space: nowrap;
+}
+
+/* --- Body: rail + view ------------------------------------------------------ */
+
+.iris-body {
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.iris-rail {
+  border-right: 1px solid var(--iris-line);
+  overflow-y: auto;
+  padding: 10px;
+  background: #0a0813;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.iris-rail-block {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.iris-rail-block:last-child { border-bottom: none; }
+
+.iris-rail-block h4 {
+  margin: 0 0 6px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--iris-muted);
+}
+
+.iris-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.iris-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--iris-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.iris-nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--iris-text); }
+
+/* Signature move #2: spectrum indicator on the active nav item. */
+.iris-nav-btn--active {
+  border-image: var(--iris-spectrum) 1;
+  border-left: 2px solid;
+  background: var(--iris-violet-soft);
+  color: var(--iris-text);
+  font-weight: 600;
+}
+
+.iris-nav-badge {
+  margin-left: auto;
+  min-width: 18px;
+  text-align: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--iris-violet);
+  color: #17102b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.iris-nav-badge--dim {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--iris-muted);
+}
+
+.iris-rail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.iris-dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 10px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.iris-dl dt { color: var(--iris-muted); }
+.iris-dl dd { margin: 0; text-align: right; }
+
+.iris-money {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.iris-money strong { color: var(--iris-ok); font-size: 15px; }
+.iris-money--neg strong { color: var(--iris-bad); }
+
+/* --- Views ------------------------------------------------------------------ */
+
+.iris-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.iris-view-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--iris-line);
+  flex-shrink: 0;
+}
+
+.iris-view-head h3 {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--iris-muted);
+  margin-right: auto;
+}
+
+.iris-split {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.iris-list {
+  border-right: 1px solid var(--iris-line);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.iris-pane {
+  overflow-y: auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 14px 18px;
+}
+
+/* --- Conversation / draft list rows ----------------------------------------- */
+
+.iris-row {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background: transparent;
+  color: var(--iris-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.iris-row:hover { background: rgba(255, 255, 255, 0.03); }
+
+.iris-row--selected {
+  background: var(--iris-violet-soft);
+  box-shadow: inset 2px 0 0 var(--iris-violet);
+}
+
+.iris-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.iris-row-name {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.iris-row--unread .iris-row-name { font-weight: 700; color: #fff; }
+
+.iris-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--iris-spectrum);
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.iris-row-time {
+  font-size: 10px;
+  color: var(--iris-muted);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.iris-row-snippet {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--iris-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iris-row-badges {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+/* --- Badges ------------------------------------------------------------------ */
+
+.iris-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--iris-muted);
+}
+
+.iris-badge--strong {
+  background: var(--iris-violet);
+  border-color: var(--iris-violet);
+  color: #17102b;
+}
+
+.iris-badge--soft {
+  border-color: var(--iris-warn);
+  color: var(--iris-warn);
+}
+
+.iris-badge--ok { border-color: var(--iris-ok); color: var(--iris-ok); }
+.iris-badge--warn { border-color: var(--iris-warn); color: var(--iris-warn); }
+.iris-badge--bad { border-color: var(--iris-bad); color: var(--iris-bad); }
+
+/* --- Reading pane: Gmail-style stacked messages ------------------------------ */
+
+.iris-thread-subject {
+  margin: 0 0 4px;
+  font-family: var(--serif);
+  font-size: 18px;
+  color: #f4f0ff;
+}
+
+.iris-lead-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  font-size: 11px;
+  color: var(--iris-muted);
+  align-items: center;
+}
+
+.iris-msg {
+  border: 1px solid var(--iris-line);
+  border-radius: 10px;
+  background: var(--iris-panel);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.iris-msg--inbound { border-left: 3px solid var(--iris-violet); }
+
+.iris-msg-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+
+.iris-msg-sender { font-size: 12px; font-weight: 700; }
+.iris-msg--inbound .iris-msg-sender { color: var(--iris-violet); }
+
+.iris-msg-time {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--iris-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.iris-msg-body {
+  margin: 6px 0 0;
+  padding: 0 12px 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--iris-text);
+}
+
+.iris-msg-intent {
+  padding: 6px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(180, 140, 255, 0.05);
+  font-size: 11px;
+  color: var(--iris-muted);
+}
+
+.iris-actionbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 0 2px;
+}
+
+/* --- Buttons ------------------------------------------------------------------ */
+
+.iris-btn {
+  border: 1px solid rgba(180, 140, 255, 0.35);
+  background: var(--iris-violet-soft);
+  color: var(--iris-text);
+  border-radius: 6px;
+  padding: 5px 11px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.iris-btn:hover { background: rgba(180, 140, 255, 0.2); }
+
+.iris-btn--ghost {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--iris-muted);
+}
+
+.iris-btn--primary {
+  background: var(--iris-violet);
+  border-color: var(--iris-violet);
+  color: #17102b;
+  font-weight: 700;
+}
+
+.iris-btn--danger {
+  background: rgba(240, 113, 107, 0.12);
+  border-color: rgba(240, 113, 107, 0.45);
+  color: var(--iris-bad);
+}
+
+.iris-btn--spectrum {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--iris-bg), var(--iris-bg)) padding-box,
+    var(--iris-spectrum) border-box;
+  color: var(--iris-text);
+  font-weight: 600;
+}
+
+.iris-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* --- Filter chips --------------------------------------------------------------- */
+
+.iris-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--iris-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.iris-chip--active {
+  border-color: var(--iris-violet);
+  background: var(--iris-violet-soft);
+  color: var(--iris-violet);
+  font-weight: 600;
+}
+
+/* --- Draft editor ---------------------------------------------------------------- */
+
+.iris-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+}
+
+.iris-notes {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(245, 200, 76, 0.07);
+  border: 1px solid rgba(245, 200, 76, 0.25);
+  font-size: 12px;
+  color: var(--gold-light);
+  line-height: 1.5;
+}
+
+.iris-notes strong { color: var(--gold); }
+
+.iris-input,
+.iris-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--iris-panel);
+  border: 1px solid var(--iris-line);
+  border-radius: 8px;
+  color: var(--iris-text);
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 10px;
+}
+
+.iris-textarea {
+  flex: 1;
+  min-height: 220px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.iris-input:focus,
+.iris-textarea:focus {
+  outline: none;
+  border-color: var(--iris-violet);
+}
+
+/* --- Pipeline table --------------------------------------------------------------- */
+
+.iris-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.iris-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.iris-table th,
+.iris-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.iris-table th {
+  position: sticky;
+  top: 0;
+  background: var(--iris-bg);
+  z-index: 1;
+  color: var(--iris-muted);
+  font-weight: 600;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.iris-table tbody tr { cursor: pointer; }
+.iris-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+
+.iris-ellipsis {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Dossier ------------------------------------------------------------------------ */
+
+.iris-dossier {
+  max-width: 860px;
+}
+
+.iris-dossier-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.iris-dossier-head h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  color: #f4f0ff;
+  margin-right: auto;
+}
+
+.iris-section {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--iris-line);
+  border-radius: 10px;
+  background: var(--iris-panel);
+}
+
+.iris-section > h4 {
+  margin: 0 0 8px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--iris-muted);
+}
+
+.iris-select {
+  background: var(--iris-panel);
+  border: 1px solid var(--iris-line);
+  border-radius: 6px;
+  color: var(--iris-text);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+.iris-prompt {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  background: #08060f;
+  border: 1px solid var(--iris-line);
+  border-radius: 8px;
+  font-family: ui-monospace, "Cascadia Code", monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 340px;
+  overflow-y: auto;
+  color: #cfc8e8;
+}
+
+.iris-violations {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(240, 113, 107, 0.1);
+  border: 1px solid rgba(240, 113, 107, 0.35);
+  color: var(--iris-bad);
+  font-size: 11px;
+}
+
+.iris-preview-link {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--iris-violet);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(180, 140, 255, 0.4);
+}
+
+.iris-preview-link:hover { color: #d9c4ff; }
+
+.iris-field-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.iris-field-row .iris-input { flex: 1; }
+
+/* --- Activity ---------------------------------------------------------------------- */
+
+.iris-feed {
+  display: flex;
+  flex-direction: column;
+}
+
+.iris-feed-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+}
+
+.iris-feed-row--unread { color: #fff; font-weight: 600; }
+
+.iris-feed-time {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--iris-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Misc ---------------------------------------------------------------------------- */
+
+.iris-empty {
+  color: var(--iris-muted);
+  font-size: 13px;
+  padding: 28px 16px;
+  text-align: center;
+  font-style: italic;
+}
+
+.iris-muted { color: var(--iris-muted); }
+.iris-mono { font-family: ui-monospace, "Cascadia Code", monospace; font-size: 11px; }
+
+/* --- Herald's Gift bar ------------------------------------------------------ */
+
+.iris-gift {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--iris-line);
+  background: linear-gradient(90deg, rgba(180, 140, 255, 0.1), transparent);
+  flex-shrink: 0;
+}
+
+.iris-gift-icon { font-size: 18px; }
+
+.iris-gift-body {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.iris-gift-body strong { color: #f4f0ff; }
+
+.iris-gift-actions {
+  flex-shrink: 0;
+}
